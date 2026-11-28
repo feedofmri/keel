@@ -8,7 +8,9 @@ request labelled **AUTO-MERGE** or **NEEDS REVIEW**.
 2. Settings → Secrets and variables → Actions: add the Keel model secrets (see Keel's `SETUP.md`).
 3. Settings → Actions → General → Workflow permissions: **Read and write**, and tick
    **Allow GitHub Actions to create and approve pull requests**.
-4. Put a calibration file at `.keel/calibration.json` (from Keel's QuixBugs benchmark run).
+4. Build a calibration scoped to this repository and put it at `.keel/calibration.json`:
+   `keel calibrate results/quixbugs/records.jsonl --repo <owner>/keel-demo --out .keel/calibration.json`.
+   (Demo only: QuixBugs bugs are not comparable to this repository's, so the guarantee is illustrative.)
    Without one, Keel works but labels everything NEEDS REVIEW.
 
 ## Run the demo

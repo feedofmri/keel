@@ -59,7 +59,7 @@ export default function Compare() {
           <ul className="bullets">
             <li>Other tools currently lead on solve rate for complex repository-level bugs and on root-cause analysis from production telemetry.</li>
             <li>The thesis uses patches published by OpenHands and Agentless, so the result does not depend on Keel's own generator.</li>
-            <li>Sources for each statement are listed in the <a href="https://github.com/feedofmri/keel/blob/main/docs/competitive-landscape.md">competitive landscape notes</a>.</li>
+            <li>Sources for each statement are listed in the <a href="https://github.com/feedofmri/keel/blob/main/docs/history/competitive-landscape.md">competitive landscape notes</a> (October 2026).</li>
           </ul>
         </div>
       </Section>

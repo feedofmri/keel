@@ -11,7 +11,6 @@ import HowItWorks from "./pages/HowItWorks";
 import Landing from "./pages/Landing";
 import { Privacy, Terms } from "./pages/Legal";
 import Login from "./pages/Login";
-import Models from "./pages/Models";
 import NotFound from "./pages/NotFound";
 import Results from "./pages/Results";
 import Security from "./pages/Security";
@@ -41,7 +40,7 @@ import Usage from "./pages/app/Usage";
 
 /*
  * Page map (historical list in docs/history/web-pages.md). Every route sits in exactly one layout, and the layout owns the chrome.
- *   Public (SiteHeader + SiteFooter): /, /how-it-works, /guarantee, /models, /compare, /results, /dataset, /security, /about, /privacy, /terms, 404
+ *   Public (SiteHeader + SiteFooter): /, /how-it-works, /guarantee, /compare, /results, /dataset, /security, /about, /privacy, /terms, 404
  *   Docs   (Public + docs sidebar):   /docs, /docs/concepts, /docs/configuration, /docs/github-action, /docs/calibration, /docs/cli, /docs/evaluation, /docs/reproduce, /docs/faq
  *   Auth   (SiteHeader):              /login
  *   App    (RequireAuth + top bar + sidebar):
@@ -80,7 +79,7 @@ const router = createBrowserRouter([{
       { path: "/", element: <Landing /> },
       { path: "/how-it-works", element: <HowItWorks /> },
       { path: "/guarantee", element: <Guarantee /> },
-      { path: "/models", element: <Models /> },
+      { path: "/models", element: <Navigate to="/how-it-works" replace /> },
       { path: "/compare", element: <Compare /> },
       { path: "/results", element: <Results /> },
       { path: "/dataset", element: <Dataset /> },

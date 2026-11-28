@@ -1,14 +1,16 @@
 # Setup: what's needed to go live
 
-Everything in this repository runs on GitHub (Pages for the site, Actions for Keel and the benchmarks).
-These steps need the repository owner. **Never commit keys:** use repository secrets.
+Everything in this repository runs on GitHub (Pages for the site, Actions for Keel, the QuixBugs pilot and
+Oracle 2 batches) and on the cPanel host for the platform. These steps need the repository owner.
+**Never commit keys:** use repository secrets. The thesis experiments themselves need no model keys:
+see [`docs/thesis-gap1.md`](docs/thesis-gap1.md).
 
 ## 1. Turn on the website (2 minutes)
 Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
 Then re-run the **Deploy site** workflow (Actions tab). The site appears at
 `https://feedofmri.github.io/keel/`.
 
-## 2. Model access (Meta models)
+## 2. Model access (only for the GitHub Action's own repairs and the QuixBugs pilot)
 Settings → Secrets and variables → Actions.
 
 | Name | Kind | Value |
@@ -28,14 +30,14 @@ Check locally with `keel doctor` (it never prints keys).
 > Baseten endpoint for `meta-models/muse-spark-open-1026` returns token `logprobs` (Keel uses them if
 > present, and still works without them).
 
-## 3. Run the benchmarks (fills the dashboard with real numbers)
-Actions → **Benchmark – QuixBugs** → *Run workflow*. It takes about 1 hour and costs roughly
-40 bugs × 2 models × 5 samples = 400 generations plus 40 adversarial test files.
-It commits `results/quixbugs/records.jsonl`, `results/quixbugs/calibration.json` and
-`web/public/data/results.json`. The dashboard switches from *preview* to real data automatically.
-
-Then Actions → **Benchmark – SWE-bench Lite** → *Run workflow* (default 100 instances).
-Generation uses the model APIs; the official harness then runs in up to 10 parallel jobs on free runners.
+## 3. Thesis runs and the pilot
+- **Thesis:** follow [`docs/thesis-gap1.md`](docs/thesis-gap1.md). Oracle 2 can run on GitHub's runners:
+  Actions → **Oracle 2 – SWE-ABS (batched)** → *Run workflow* (experimental). Publish results to the site
+  with `keel eval thesis … --web-out web/public/data/thesis.json`, and log every run in
+  [`docs/experiment-log.md`](docs/experiment-log.md).
+- **QuixBugs pilot (already done):** Actions → **Benchmark – QuixBugs** reproduces it (about 1 hour,
+  400 model generations). It only tests the pipeline. The SWE-bench Lite benchmark with Keel's own
+  generator was removed: the thesis uses patches published by agents on SWE-bench Verified.
 
 ## 4. Live demo repository
 1. Create a **public** repo `feedofmri/keel-demo`.

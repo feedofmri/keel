@@ -36,4 +36,4 @@ jobs:
           KEEL_MUSE_SPARK_MODEL: ${{ secrets.KEEL_MUSE_SPARK_MODEL }}
           KEEL_SPARK_OPEN_API_KEY: ${{ secrets.KEEL_SPARK_OPEN_API_KEY }}
         with:
-          calibration: .keel/calibration.json   # without a calibration Keel never auto-merges
+          calibration: .keel/calibration.json   # built for this repository; without one Keel never auto-merges

@@ -124,42 +124,43 @@ access comments `/keel fix`. Configure it with [`.keel.toml`](examples/keel-demo
 Secrets are scrubbed from the environment of any code a model wrote, and edits to tests or CI are
 hard-blocked.
 
-## Evaluation
+## Thesis experiments
 
-```bash
-keel eval quixbugs  --models muse-spark,muse-spark-open --k 5    # 40 programs, visible/hidden split
-keel eval swebench  --n 100 --stage all                          # SWE-bench Lite, official harness
-keel eval analyze   results/quixbugs/records.jsonl --out web/public/data/results.json
-keel calibrate      results/quixbugs/records.jsonl --out calibration.json
-```
-
-Thesis experiments (certified acceptance under imperfect test oracles) use published agent patches,
-strengthened tests and a human audit; the full step-by-step workflow is in
-[`docs/thesis-gap1.md`](docs/thesis-gap1.md):
+Published agent patches on SWE-bench Verified, three labels each, then RQ1 / RQ3 / RQ4. The full
+step-by-step workflow is in [`docs/thesis-gap1.md`](docs/thesis-gap1.md); log every run in
+[`docs/experiment-log.md`](docs/experiment-log.md).
 
 ```bash
 keel eval instances    --out results/verified.jsonl
 keel eval fetch        <submission> --instances results/verified.jsonl --out data/submissions   # Oracle 1 input
 keel eval submission   data/submissions/<submission> --instances results/verified.jsonl --out-dir results/agents
 keel eval abs-docker-build                                                                     # Oracle 2 image, once
-keel eval abs-run      --docker --models <submission> --run-id full                              # Oracle 2 (Docker)
+keel eval abs-run      --docker --models <submission> --run-id full                              # Oracle 2 (or --batch i/N)
 keel eval abs-labels   results/agents/<submission>.jsonl --results-dir results/sweabs --run-id full
 keel eval audit-export results/agents/<submission>.jsonl --instances results/verified.jsonl --out results/audit
 keel eval audit-status --audit results/audit                                                     # Oracle 3
 keel eval audit-import results/agents/<submission>.jsonl --audit results/audit
 keel eval labels-status results/agents/<submission>.jsonl
-keel eval thesis       results/agents/<submission>.jsonl --out-dir results/thesis
+keel eval thesis       results/agents/<submission>.jsonl --out-dir results/thesis \
+                       --web-out web/public/data/thesis.json --agent "<agent name>"           # RQ1, RQ3 (with cfBH), RQ4
 ```
 
-Both benchmarks also run from the Actions tab (`Benchmark – QuixBugs`, `Benchmark – SWE-bench Lite`).
-Results feed the [results page](https://feedofmri.github.io/keel/results). It compares Keel with
-merging whenever tests pass, with model self-confidence ≥ 1−α, and with Keel's own score without
-calibration. It also shows per-model cost and feature ablations.
+Without a 16 GB / 120 GB machine, run Oracle 2 from the Actions tab: **Oracle 2 – SWE-ABS (batched)**
+(experimental). To try the method first: `keel eval simulate --n 1500 --eps-fc 0.3` then `keel eval thesis`.
 
-**Protocol.** Keel only sees half of the failing tests. A patch is *correct* iff it passes all hidden
-tests (for SWE-bench: every FAIL_TO_PASS and PASS_TO_PASS test, in the official Docker harness). For
-QuixBugs, a check confirms that the reference fix passes and the buggy program fails the hidden tests for
-all 40 programs. Bugs are split into fit / calibration / test sets, repeated over 200 random splits.
+## QuixBugs pilot
+
+The pipeline was first tested on QuixBugs with Keel's own generator. It is a pilot, not thesis evidence:
+every wrong candidate failed the visible tests, so there are no silent failures in it.
+
+```bash
+keel eval quixbugs  --models muse-spark,muse-spark-open --k 5    # 40 programs, visible/hidden split
+keel eval analyze   results/quixbugs/records.jsonl --out web/public/data/results.json
+```
+
+The **Benchmark – QuixBugs** workflow in the Actions tab reproduces it. Keel only sees half of each bug's
+failing tests; a patch is correct iff it passes the hidden half (checked for all 40 programs). Bugs are
+split into fit / calibration / test sets over 200 random splits.
 
 ## Tests
 

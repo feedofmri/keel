@@ -1,9 +1,10 @@
 # Keel configuration for this repository.
 [keel]
-alpha = 0.10            # accept at most 10% wrong auto-merges
-method = "crc"          # "crc" (per bug) or "ltt" (per merge)
+alpha = 0.10            # at most 10% of auto-merged fixes may be wrong
+method = "ltt"          # "ltt" (test labels), "noisy" (corrected by a human audit) or "crc" (legacy)
+beta = 0.10             # at most 10% of fixes marked LIKELY WRONG may be correct
 k = 5                   # samples per model
 models = ["muse-spark", "muse-spark-open"]
 attacker = "muse-spark" # writes adversarial tests
-calibration = ".keel/calibration.json"
+calibration = ".keel/calibration.json"   # must be built for THIS repository (keel calibrate --repo owner/name)
 enable_auto_merge = false   # label only; flip to true to let GitHub merge AUTO-MERGE PRs

@@ -1,8 +1,6 @@
-import type { Results } from "../lib/results";
-import { pct } from "../lib/conformal";
 import { glowFilter, mk } from "./svg";
 
-// The four "How it works" diagrams and the guarantee chart. They always sit on dark stages, so
+// The four "How it works" diagrams. They always sit on dark stages, so
 // they use fixed dark-palette colours. Their parts animate once the stage gets the .in class.
 const C = { sig: "#43e8c4", amb: "#f2b45a", red: "#ff6b5e", ink: "#e2e8e6", ink2: "#a3adaa", mut: "#66716e", b: "rgba(255,255,255,.08)", s2: "#121918", s3: "#1a2220", blue: "#8b98ff" };
 const MONO = "JetBrains Mono, monospace";
@@ -81,35 +79,4 @@ export const drawDecide: StageDraw = s => {
   row(120, "NEEDS REVIEW", C.amb, "Rounding change", "risk 0.939", .1);
   row(280, "AUTO-MERGE", C.sig, "Fix discount", "risk 0.001", .4);
   text(s, { x: 660, y: 192, "text-anchor": "end", "font-size": 11, fill: C.sig }, "calibrated at α = 10%");
-};
-
-// Guarantee: empirical error of Keel and two naive rules against the y = α bound.
-export const drawGuarantee = (d: Results): StageDraw => svg => {
-  const m = d.evaluation.methods, al = d.evaluation.alphas;
-  const Wc = 640, Hc = 360, L = 36, R = 120, T0 = 8, B0 = 28;
-  const X = (a: number) => L + a / 0.5 * (Wc - L - R), Y = (v: number) => Hc - B0 - Math.min(v, 0.5) / 0.5 * (Hc - T0 - B0);
-  const g = glowFilter(svg, "gGuar");
-  for (const v of [0, .25, .5]) {
-    mk(svg, "line", { x1: L, x2: Wc - R, y1: Y(v), y2: Y(v), stroke: "rgba(255,255,255,.06)" });
-    text(svg, { x: L - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: C.mut }, pct(v));
-    text(svg, { x: X(v), y: Hc - 4, "text-anchor": "middle", "font-size": 11, fill: C.mut }, "α " + pct(v));
-  }
-  const series = [
-    { name: "bound", color: C.ink2, dash: "4 6", w: 1.2, pts: al.map(a => [a, a]) },
-    { k: "tests_pass", name: "tests pass", color: "#fb7a55", w: 1.6 },
-    { k: "self_confidence", name: "self-confidence", color: C.amb, w: 1.6 },
-    { k: "keel_crc", name: "Keel", color: C.sig, w: 2.4, glow: true },
-  ];
-  const labels: { y: number; name: string; color: string }[] = [];
-  series.forEach((s, i) => {
-    const pts = s.pts || (m[s.k!] || []).map(r => [r.alpha, r.risk]); if (!pts.length) return;
-    const dd = pts.map((q, j) => (j ? "L" : "M") + X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1)).join("");
-    if (s.glow) mk(svg, "path", { d: dd, fill: "none", stroke: s.color, "stroke-width": 8, opacity: .25, filter: `url(#${g})`, class: "gline", style: `animation-delay:${i * .2}s` });
-    const p = mk(svg, "path", { d: dd, fill: "none", stroke: s.color, "stroke-width": s.w, "stroke-linecap": "round", "stroke-linejoin": "round", class: s.dash ? "" : "gline" });
-    if (s.dash) p.setAttribute("stroke-dasharray", s.dash); else p.style.animationDelay = (i * .2) + "s";
-    const lp = pts[pts.length - 1]; labels.push({ y: Y(lp[1]) + 4, name: s.name, color: s.color });
-  });
-  labels.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 16);
-  labels.forEach(l => { mk(svg, "text", { x: Wc - R + 12, y: l.y, "font-size": 13, fill: l.color, "font-family": "Instrument Sans, sans-serif" }).textContent = l.name; });
 };

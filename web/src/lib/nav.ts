@@ -8,7 +8,7 @@ export const PRIMARY = [
 ];
 export const FOOTER: { title: string; links: { to: string; label: string; external?: boolean }[] }[] = [
   { title: "Research", links: [{ to: "/how-it-works", label: "How it works" }, { to: "/guarantee", label: "The guarantee" },
-    { to: "/results", label: "Results" }, { to: "/dataset", label: "Dataset" }, { to: "/compare", label: "Related work" }, { to: "/models", label: "Generators" }] },
+    { to: "/results", label: "Results" }, { to: "/dataset", label: "Dataset" }, { to: "/compare", label: "Related work" }] },
   { title: "Developers", links: [{ to: "/docs", label: "Quickstart" }, { to: "/docs/configuration", label: "Configuration" },
     { to: "/docs/github-action", label: "GitHub Action" }, { to: "/docs/cli", label: "CLI" }, { to: "/docs/reproduce", label: "Reproduce the thesis" }, { to: "/docs/faq", label: "FAQ" }] },
   { title: "Project", links: [{ to: "/about", label: "About" }, { to: "/security", label: "Security" }, { to: "/privacy", label: "Privacy" },
