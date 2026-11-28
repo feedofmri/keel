@@ -40,7 +40,7 @@ import { Danger, DefaultsPage, GitHubAccess, ModelKeysPage, Profile } from "./pa
 import Usage from "./pages/app/Usage";
 
 /*
- * Page map (also in docs/web-pages.md). Every route sits in exactly one layout, and the layout owns the chrome.
+ * Page map (historical list in docs/history/web-pages.md). Every route sits in exactly one layout, and the layout owns the chrome.
  *   Public (SiteHeader + SiteFooter): /, /how-it-works, /guarantee, /models, /compare, /results, /dataset, /security, /about, /privacy, /terms, 404
  *   Docs   (Public + docs sidebar):   /docs, /docs/concepts, /docs/configuration, /docs/github-action, /docs/calibration, /docs/cli, /docs/evaluation, /docs/reproduce, /docs/faq
  *   Auth   (SiteHeader):              /login

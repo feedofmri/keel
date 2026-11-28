@@ -43,7 +43,10 @@ Generation uses the model APIs; the official harness then runs in up to 10 paral
 3. Add the same secrets as in step 2.
 4. Settings → Actions → General → Workflow permissions: **Read and write** and
    **Allow GitHub Actions to create and approve pull requests**.
-5. Copy `results/quixbugs/calibration.json` from this repo to `.keel/calibration.json` in the demo repo.
+5. Build a calibration scoped to the demo repository and commit it as `.keel/calibration.json` there:
+   `keel calibrate results/quixbugs/records.jsonl --repo <owner>/keel-demo --out .keel/calibration.json`.
+   A calibration without `--repo` is a benchmark one and only labels fixes. (This is for the demo only:
+   QuixBugs bugs are not exchangeable with the demo repository's, so the guarantee is illustrative.)
 6. Apply `bugs/01-discount-backwards.patch`, push, and watch a Keel PR appear.
 
 ## 5. Publish the Action
@@ -51,9 +54,5 @@ Repositories run `uses: feedofmri/keel@stable`. CI moves the `stable` branch to 
 tests pass, so a fix reaches every repository without a new release. (A `v1` tag also exists for
 anyone who wants a fixed version.)
 
-## 6. Submission (by Wed Nov 4, 9:00 PM ET)
-- Repo public ✅ (already)
-- Demo video (3 min): see [`docs/demo-video.md`](docs/demo-video.md)
-- Submission text: see [`docs/submission.md`](docs/submission.md)
-- Every team member listed on the submission page
-- X post for the *Most Viral* prize: draft in `docs/submission.md`
+## 6. Hackathon submission (historical)
+The hackathon submission notes, demo-video script and build log are kept in [`docs/history/`](docs/history/).
