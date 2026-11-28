@@ -8,13 +8,13 @@ import { requireUser, type SessionUser } from "./auth/sessions.js";
 const VISIBLE = "select repo_id from user_repos where user_id = $1";
 
 const RUN_COLUMNS = `r.id, rp.full_name as repo, r.trigger, r.commit_sha, r.started_at, r.finished_at, r.n_candidates, r.selected_score,
-  r.threshold, r.decision, r.pr_number, r.cost_usd, r.report->'failing_tests' as failing_tests,
+  r.threshold, r.reject_threshold, r.certified, r.tier, r.decision, r.pr_number, r.cost_usd, r.report->'failing_tests' as failing_tests,
   o.merged_at, o.reverted_at, o.labelled_wrong`;
 const RUN_FROM = "from runs r join repos rp on rp.id = r.repo_id left join outcomes o on o.run_id = r.id";
 
 const RunsQuery = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/).optional(),
-  decision: z.enum(["auto", "review"]).optional(),
+  decision: z.enum(["auto", "review", "wrong"]).optional(),
   outcome: z.enum(["wrong", "merged", "open"]).optional(),
   before: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -35,6 +35,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
              count(r.id)::int as runs,
              count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged,
              count(*) filter (where r.decision = 'NEEDS REVIEW')::int as review,
+             count(*) filter (where r.tier = 'reject')::int as likely_wrong,
              count(*) filter (where r.decision = 'AUTO-MERGE' and (o.labelled_wrong or o.reverted_at is not null))::int as wrong,
              coalesce(sum(r.cost_usd), 0)::float as cost
         from runs r left join outcomes o on o.run_id = r.id
@@ -54,7 +55,8 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     const f = q.data, where = [`r.repo_id in (${VISIBLE})`], params: unknown[] = [u.id];
     const add = (sql: string, v?: unknown) => { if (v !== undefined) params.push(v); where.push(sql.replace("?", `$${params.length}`)); };
     if (f.repo) add("lower(rp.full_name) = lower(?)", f.repo);
-    if (f.decision) add("r.decision = ?", f.decision === "auto" ? "AUTO-MERGE" : "NEEDS REVIEW");
+    if (f.decision === "wrong") where.push("r.tier = 'reject'");
+    else if (f.decision) add("r.decision = ?", f.decision === "auto" ? "AUTO-MERGE" : "NEEDS REVIEW");
     if (f.outcome === "wrong") where.push("(o.labelled_wrong or o.reverted_at is not null)");
     if (f.outcome === "merged") where.push("o.merged_at is not null");
     if (f.outcome === "open") where.push("o.merged_at is null and r.pr_number is not null");
@@ -120,6 +122,10 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     const u = await user(req, reply); if (!u) return;
     const repos = await many(db, `
       select rp.full_name as repo, rp.status, rp.alpha::float as alpha, rp.method, rp.calibration_ref,
+             rp.delta::float as delta, rp.beta::float as beta,
+             count(*) filter (where r.tier = 'reject')::int as likely_wrong,
+             (array_agg(r.certified order by r.created_at desc) filter (where r.certified is not null))[1] as certified,
+             (array_agg(r.report->>'n_audit' order by r.created_at desc) filter (where r.report ? 'n_audit'))[1] as n_audit,
              count(r.id)::int as runs,
              count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged,
              count(*) filter (where r.decision = 'AUTO-MERGE' and (o.labelled_wrong or o.reverted_at is not null))::int as wrong,

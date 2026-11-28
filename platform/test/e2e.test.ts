@@ -107,12 +107,11 @@ d("platform end to end (fake GitHub)", () => {
   });
 
   it("opens the setup pull request with the workflow, policy and encrypted secrets", async () => {
-    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark", "muse-spark-open"],
+    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "ltt", autoMerge: false, models: ["muse-spark", "muse-spark-open"],
       ciWorkflow: "CI", installCommand: "pip install -e . pytest", secrets: { KEEL_MUSE_SPARK_API_KEY: "sk-real-key", KEEL_GLIMMER_API_KEY: "not-selected" } });
     expect(r.statusCode, r.body).toBe(200);
-    // The pull request delivers the published shared calibration, when the benchmark has produced one.
-    const cal = sharedCalibration();
-    expect(r.json()).toMatchObject({ pr: { number: 7 }, secretsStored: ["KEEL_MUSE_SPARK_API_KEY"], calibration: cal ? { ref: cal.ref, n: cal.n } : null });
+    // The benchmark calibration is never delivered: it does not carry over to another repository.
+    expect(r.json()).toMatchObject({ pr: { number: 7 }, secretsStored: ["KEEL_MUSE_SPARK_API_KEY"], calibration: null });
     // the secret reached GitHub sealed for the repository key, and decrypts to the value entered
     const sealed = sodium.from_base64(state.secrets.KEEL_MUSE_SPARK_API_KEY.encrypted_value, sodium.base64_variants.ORIGINAL);
     expect(sodium.to_string(sodium.crypto_box_seal_open(sealed, repoKeys.publicKey, repoKeys.privateKey))).toBe("sk-real-key");
@@ -123,16 +122,12 @@ d("platform end to end (fake GitHub)", () => {
     expect(wf).toContain("KEEL_PLATFORM_URL: https://keel.example");
     expect(wf).toContain("pip install -e . pytest");
     expect(state.written[".keel.toml"]).toContain("alpha = 0.10");
-    if (cal) {
-      expect(state.written[".keel.toml"]).toContain('calibration = ".keel/calibration.json"');
-      expect(state.written[".keel/calibration.json"]).toBe(cal.json);
-      expect(state.pulls[0].body).toContain(`the shared calibration (${cal.n} held-out bugs, ${cal.source})`);
-    } else {
-      expect(state.written[".keel.toml"]).not.toContain("calibration =");
-      expect(state.pulls[0].body).toMatch(/no shared calibration has been published yet/);
-    }
-    expect((await one<any>(db, "select status, calibration_ref from repos where github_repo_id = 501")))
-      .toEqual({ status: "setup_pr_open", calibration_ref: cal ? cal.ref : "none" });
+    expect(state.written[".keel.toml"]).toContain('method = "ltt"');
+    expect(state.written[".keel.toml"]).not.toMatch(/^calibration =/m);
+    expect(state.written[".keel/calibration.json"]).toBeUndefined();
+    expect(state.pulls[0].body).toMatch(/no calibration of its own/);
+    expect((await one<any>(db, "select status, calibration_ref, method from repos where github_repo_id = 501")))
+      .toEqual({ status: "setup_pr_open", calibration_ref: "none", method: "ltt" });
   });
 
   it("goes live when the setup pull request is merged", async () => {
@@ -215,7 +210,7 @@ d("platform end to end (fake GitHub)", () => {
     expect(row!.enc_value.toString("latin1")).not.toContain("sk-saved");
 
     // setup with the key left blank uses the saved one; a value typed for this repository wins
-    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark"],
+    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "ltt", autoMerge: false, models: ["muse-spark"],
       ciWorkflow: "CI", installCommand: "pip install -e .", secrets: { KEEL_MUSE_SPARK_MODEL: "muse-spark-1.1" } });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json().fromAccount).toEqual(["KEEL_MUSE_SPARK_API_KEY"]);
@@ -234,14 +229,14 @@ d("platform end to end (fake GitHub)", () => {
   });
 });
 
-describe("shared calibration delivery", () => {
-  it("refuses simulated calibrations and adds real ones to .keel.toml", () => {
+describe("benchmark calibration", () => {
+  it("reads real benchmark calibrations for display and refuses simulated ones", async () => {
     const dir = mkdtempSync(join(tmpdir(), "keel-cal-"));
     writeFileSync(join(dir, "sim.json"), JSON.stringify({ simulated: true, scores: [0.1], wrong: [false], fingerprint: "abc", source: "simulated" }));
     writeFileSync(join(dir, "real.json"), JSON.stringify({ simulated: false, scores: [0.1, 0.2], wrong: [false, true], fingerprint: "abc", source: "quixbugs" }));
     expect(sharedCalibration(join(dir, "sim.json"))).toBeNull();
     expect(sharedCalibration(join(dir, "real.json"))).toMatchObject({ n: 2, source: "quixbugs", fingerprint: "abc" });
-    const toml = renderKeelToml({ alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark"], ciWorkflow: "CI", installCommand: "pip install .", testCommand: "pytest", calibration: ".keel/calibration.json" });
+    const toml = renderKeelToml({ alpha: 0.1, method: "ltt", autoMerge: false, models: ["muse-spark"], ciWorkflow: "CI", installCommand: "pip install .", testCommand: "pytest", calibration: ".keel/calibration.json" });
     expect(toml).toContain('calibration = ".keel/calibration.json"');
   });
 });

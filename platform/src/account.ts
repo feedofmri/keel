@@ -9,7 +9,7 @@ import { hintFor, isKeyName, savedKeys, saveKeys } from "./setup/keys.js";
 const MODELS = ["muse-spark", "muse-spark-open", "muse-glimmer"] as const;
 const Defaults = z.object({
   alpha: z.number().min(0.01).max(0.5),
-  method: z.enum(["crc", "ltt"]),
+  method: z.enum(["ltt", "noisy", "crc"]),
   autoMerge: z.boolean(),
   models: z.array(z.enum(MODELS)).min(1),
 });
@@ -21,7 +21,7 @@ export function registerAccount(app: FastifyInstance, db: Db, env: Env) {
   app.get("/api/settings", async (req, reply) => {
     const u = requireUser(req, reply); if (!u) return;
     const s = await one<any>(db, "select default_alpha::float as alpha, default_method as method, default_auto_merge as \"autoMerge\", default_models as models from user_settings where user_id = $1", [u.id]);
-    return { defaults: s || { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark", "muse-spark-open"] } };
+    return { defaults: s || { alpha: 0.1, method: "ltt", autoMerge: false, models: ["muse-spark", "muse-spark-open"] } };
   });
 
   app.put("/api/settings", async (req, reply) => {

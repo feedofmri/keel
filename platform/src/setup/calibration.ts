@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The shared calibration that setup pull requests add to repositories as .keel/calibration.json.
-// It is produced by the QuixBugs benchmark (results/quixbugs/calibration.json) and copied into
-// dist/calibrations at build time. A simulated calibration is never delivered: without a real one,
-// repositories set up through the platform label fixes but never merge them automatically.
+// The benchmark calibration (results/quixbugs/calibration.json, copied into dist/calibrations at build time).
+// It is shown for information only and is NEVER delivered to repositories: a guarantee measured on a benchmark
+// does not carry over to another repository (the thesis's exchangeability condition). Repositories set up
+// through the platform label fixes and merge nothing until they have a calibration built for them.
 export const SHARED_REF = "shared-v1";
 export const CALIBRATION_PATH = ".keel/calibration.json";
 

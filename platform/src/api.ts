@@ -9,16 +9,18 @@ import { renderKeelToml, renderWorkflow, secretNamesFor, type RepoSettings } fro
 import { openSetupPR, setupPRBody } from "./setup/pr.js";
 import { savedKeys } from "./setup/keys.js";
 import { putRepoSecrets } from "./setup/secrets.js";
-import { CALIBRATION_PATH, sharedCalibration } from "./setup/calibration.js";
+import { sharedCalibration } from "./setup/calibration.js";
 
-interface RepoRow { id: string; full_name: string; status: string; alpha: string; method: string; auto_merge: boolean; models: string[];
+interface RepoRow { id: string; full_name: string; status: string; alpha: string; method: string; delta?: string; beta?: string; auto_merge: boolean; models: string[];
   test_command: string | null; ci_workflow: string | null; setup_pr_number: number | null; default_branch: string;
   github_installation_id: string; activated_at: string | null }
 
 const MODELS = ["muse-spark", "muse-spark-open", "muse-glimmer"] as const;
 const SetupBody = z.object({
   alpha: z.number().min(0.01).max(0.5),
-  method: z.enum(["crc", "ltt"]),
+  method: z.enum(["ltt", "noisy", "crc"]),
+  delta: z.number().min(0.01).max(0.3).default(0.1),
+  beta: z.number().min(0.01).max(0.5).default(0.1),
   autoMerge: z.boolean(),
   models: z.array(z.enum(MODELS)).min(1),
   ciWorkflow: z.string().max(200).nullable(),
@@ -75,10 +77,12 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
     if (!u?.fresh) await syncRepos(user);
   };
 
-  // What a setup pull request will deliver: the shared calibration, if a real one has been published.
+  // The benchmark calibration, for information only. Setup pull requests never deliver it: a guarantee measured
+  // on a benchmark does not carry over to another repository (exchangeability), so it must not auto-merge there.
   app.get("/api/calibration/shared", async () => {
     const cal = sharedCalibration();
-    return { available: Boolean(cal), ...(cal ? { ref: cal.ref, n: cal.n, source: cal.source, fingerprint: cal.fingerprint } : {}) };
+    return { available: false, delivered: false, reason: "benchmark calibrations do not carry over to other repositories",
+             ...(cal ? { benchmark: { ref: cal.ref, n: cal.n, source: cal.source } } : {}) };
   });
 
   app.get("/api/repos", async (req, reply) => {
@@ -108,6 +112,7 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
     const merged = runs.filter((r: any) => r.decision === "AUTO-MERGE").length;
     const wrong = runs.filter((r: any) => r.decision === "AUTO-MERGE" && (r.labelled_wrong || r.reverted_at)).length;
     return { repo: { full_name: ctx.repo.full_name, status: ctx.repo.status, alpha: Number(ctx.repo.alpha), method: ctx.repo.method,
+                     delta: Number(ctx.repo.delta ?? 0.1), beta: Number(ctx.repo.beta ?? 0.1),
                      autoMerge: ctx.repo.auto_merge, models: ctx.repo.models, ciWorkflow: ctx.repo.ci_workflow,
                      setupPr: ctx.repo.setup_pr_number, activatedAt: ctx.repo.activated_at, canManage: canManage(ctx.perm) },
              stats: { runs: runs.length, autoMerged: merged, wrong, cost: runs.reduce((s: number, r: any) => s + Number(r.cost_usd || 0), 0) },
@@ -139,25 +144,23 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
     const typed = Object.fromEntries(Object.entries(b.secrets).filter(([k, v]) => allowed.has(k) && v.trim()));
     const fromAccount = Object.keys(saved).filter(k => allowed.has(k) && !(k in typed));
     const secrets = { ...Object.fromEntries(fromAccount.map(k => [k, saved[k]])), ...typed };
-    const cal = sharedCalibration();
-    const settings: RepoSettings = { alpha: b.alpha, method: b.method, autoMerge: b.autoMerge, models: b.models, ciWorkflow: b.ciWorkflow,
-                                     installCommand: b.installCommand, testCommand: "{python} -m pytest -q -p no:cacheprovider {tests} --junitxml={junit}",
-                                     calibration: cal ? CALIBRATION_PATH : null };
+    const settings: RepoSettings = { alpha: b.alpha, method: b.method, delta: b.delta, beta: b.beta, autoMerge: b.autoMerge, models: b.models,
+                                     ciWorkflow: b.ciWorkflow, installCommand: b.installCommand,
+                                     testCommand: "{python} -m pytest -q -p no:cacheprovider {tests} --junitxml={junit}", calibration: null };
     const octo = await octoFor(ctx.repo);
     const [owner, repo] = ctx.repo.full_name.split("/");
     const stored = await putRepoSecrets(octo, owner, repo, secrets);
     const pr = await openSetupPR(octo, owner, repo, ctx.repo.default_branch, {
       ".github/workflows/keel.yml": renderWorkflow(settings, env.KEEL_ACTION_REF, env.APP_URL),
       ".keel.toml": renderKeelToml(settings),
-      ...(cal ? { [CALIBRATION_PATH]: cal.json } : {}),
-    }, setupPRBody(env.APP_URL, b.alpha, b.method, b.autoMerge, cal));
+    }, setupPRBody(env.APP_URL, b.alpha, b.method, b.autoMerge));
     await db.query(`update repos set status = case when status = 'active' then 'active' else 'setup_pr_open' end, alpha = $2, method = $3,
                     auto_merge = $4, models = $5, ci_workflow = $6, setup_pr_number = $7, created_by = coalesce(created_by, $8),
-                    calibration_ref = $9 where id = $1`,
-                   [ctx.repo.id, b.alpha, b.method, b.autoMerge, b.models, b.ciWorkflow, pr.number, ctx.user.id, cal ? cal.ref : "none"]);
+                    calibration_ref = 'none', delta = $9, beta = $10 where id = $1`,
+                   [ctx.repo.id, b.alpha, b.method, b.autoMerge, b.models, b.ciWorkflow, pr.number, ctx.user.id, b.delta, b.beta]);
     await db.query("insert into audit_log (user_id, repo_id, action, detail) values ($1,$2,'setup_pr',$3)",
                    [ctx.user.id, ctx.repo.id, JSON.stringify({ pr: pr.number, secrets: stored })]);
-    return { pr, secretsStored: stored, fromAccount, calibration: cal ? { ref: cal.ref, n: cal.n } : null };
+    return { pr, secretsStored: stored, fromAccount, calibration: null };
   });
 
   // After a key changes in Settings: copy the saved keys into every set-up repository this user manages.

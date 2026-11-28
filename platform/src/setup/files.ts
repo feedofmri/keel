@@ -2,7 +2,9 @@
 
 export interface RepoSettings {
   alpha: number;
-  method: "crc" | "ltt";
+  method: "ltt" | "noisy" | "crc";
+  delta?: number;
+  beta?: number;
   autoMerge: boolean;
   models: string[];
   ciWorkflow: string | null;
@@ -30,7 +32,7 @@ export function renderWorkflow(s: RepoSettings, actionRef: string, platformUrl: 
   ].filter(Boolean).join("\n");
   const env = secretNamesFor(s.models).map(n => `          ${n}: \${{ secrets.${n} }}`).join("\n");
   return `# Added by Keel (${platformUrl}). Keel repairs failing tests and labels each fix
-# AUTO-MERGE or NEEDS REVIEW using conformal risk control. Settings live in .keel.toml.
+# AUTO-MERGE or NEEDS REVIEW (plus LIKELY WRONG) using a calibrated threshold. Settings live in .keel.toml.
 name: Keel
 on:
 ${triggers}
@@ -66,11 +68,13 @@ ${env}
 export function renderKeelToml(s: RepoSettings): string {
   return `# Keel configuration (managed from ${"the Keel dashboard"}; edits here are fine too).
 [keel]
-alpha = ${s.alpha.toFixed(2)}          # accept at most this risk of wrong auto-merges
-method = "${s.method}"          # "crc" per bug, "ltt" per merge
+alpha = ${s.alpha.toFixed(2)}          # at most this share of auto-merged fixes may be wrong
+method = "${s.method}"          # "ltt": test labels; "noisy": corrected by a human audit; "crc": legacy
+delta = ${(s.delta ?? 0.1).toFixed(2)}          # the guarantee holds with probability at least 1 - delta
+beta = ${(s.beta ?? 0.1).toFixed(2)}           # at most this share of fixes marked LIKELY WRONG may be correct
 models = [${s.models.map(m => `"${m}"`).join(", ")}]
 attacker = "${s.models.includes("muse-spark") ? "muse-spark" : s.models[0]}"
 test_command = ${JSON.stringify(s.testCommand)}
 enable_auto_merge = ${s.autoMerge}
-${s.calibration ? `calibration = ${JSON.stringify(s.calibration)}   # without a calibration Keel never merges automatically\n` : ""}`;
+${s.calibration ? `calibration = ${JSON.stringify(s.calibration)}   # must be built for this repository\n` : "# calibration = \".keel/calibration.json\"   # build one for THIS repository to enable auto-merge\n"}`;
 }

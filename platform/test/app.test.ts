@@ -159,6 +159,19 @@ d("platform app (needs TEST_DATABASE_URL)", () => {
       expect((await as("/api/runs", "GET", undefined, () => other)).json().runs).toEqual([]);
     });
 
+    it("accepts the reject tier and the thesis fields from newer Actions", async () => {
+      const tok = await oidc({ repository: "acme/shop", repository_id: "501", run_id: "9003" });
+      const r = await app.inject({ method: "POST", url: "/api/runs", headers: { authorization: `Bearer ${tok}` },
+        payload: { ...report, decision: "NEEDS REVIEW", tier: "reject", pr_number: null, reject_threshold: 0.7, certified: true, n_audit: 90, beta: 0.1 } });
+      expect(r.statusCode, r.body).toBe(201);
+      const runs = (await as("/api/runs?decision=wrong")).json().runs;
+      expect(runs).toHaveLength(1);
+      expect(runs[0]).toMatchObject({ decision: "NEEDS REVIEW", tier: "reject", reject_threshold: 0.7, certified: true });
+      expect((await as(`/api/runs/${runs[0].id}`)).json().run.report.n_audit).toBe(90);
+      expect((await as("/api/overview")).json().totals.likely_wrong).toBe(1);
+      await db.query("delete from runs where github_run_id = 9003");
+    });
+
     it("shows run detail with candidates only to users who can see the repo", async () => {
       const id = (await as("/api/runs?decision=review")).json().runs[0].id;
       const run = (await as(`/api/runs/${id}`)).json().run;

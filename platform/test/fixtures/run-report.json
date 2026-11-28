@@ -1,5 +1,6 @@
 {
  "alpha": 0.1,
+ "beta": 0.1,
  "candidates": [
   {
    "applied": true,
@@ -345,6 +346,7 @@
    ]
   }
  ],
+ "certified": false,
  "commit_sha": "9f2c1ab",
  "cost_usd": 0.0,
  "decision": "NEEDS REVIEW",
@@ -354,8 +356,9 @@
   "tests/test_pricing.py::test_ten_percent_discount"
  ],
  "finished_at": "2026-10-29T12:06:00+00:00",
- "guarantee": "Conformal risk control on 0 held-out bugs: in expectation, at most 10% of ALL bugs end up with a wrong patch auto-merged (a bound on wrong merges per bug, not per merge).",
- "method": "crc",
+ "guarantee": "Learn-then-Test on 0 held-out bugs: with probability at least 90%, at most 10% of auto-merged patches are wrong (false-merge rate), judged by the held-out tests. Tests can miss wrong patches, so the true rate can be higher.",
+ "method": "ltt",
+ "n_audit": 0,
  "n_calibration": 0,
  "n_candidates": 10,
  "pr_number": 41,
@@ -366,8 +369,10 @@
   "+ the other Meta model independently reached the same behaviour",
   "+ belongs to the largest group of candidates that pass the same tests"
  ],
+ "reject_threshold": null,
  "selected_score": 0.000257,
  "started_at": "2026-10-29T12:00:00+00:00",
  "threshold": -1.0,
+ "tier": "review",
  "trigger": "workflow_run"
 }
