@@ -217,6 +217,18 @@ def cmd_abs_run(a: argparse.Namespace) -> int:
     if a.pilot:
         ids = ab.ready_instances(Path(a.models_root) / models[0])[:a.pilot]
         _log(f"pilot: {len(ids)} downloaded instances resolved by {models[0]}")
+    if a.batch:
+        # --batch i/N: the i-th of N equal slices of the instances the first model resolved (sorted), so N
+        # machines (e.g. a GitHub Actions matrix) can each run a part. Combine with abs-labels --run-id a,b,c.
+        i, n = (int(x) for x in a.batch.split("/"))
+        if not 0 <= i < n:
+            raise SystemExit("--batch must be i/N with 0 <= i < N")
+        allids = sorted(ab.ready_instances(Path(a.models_root) / models[0]))
+        size = -(-len(allids) // n)
+        ids = allids[i * size:(i + 1) * size]
+        _log(f"batch {i}/{n}: {len(ids)} of {len(allids)} instances")
+        if not ids:
+            return 0
     if a.docker:
         return _abs_run_docker(a, models, ids)
     cmd = ab.abs_command(a.models_root, models, a.run_id, ids, a.workers, a.timeout, a.python, rerun=a.rerun)
@@ -289,16 +301,23 @@ def cmd_abs_labels(a: argparse.Namespace) -> int:
         from .abs_docker import final_results_path
         if not a.run_id:
             raise SystemExit("--results-dir needs --run-id")
-        a.final_results = str(final_results_path(a.results_dir, a.run_id))
+        # Several run ids (batches) are combined: --run-id batch-0,batch-1,...
+        a.final_results = ",".join(str(final_results_path(a.results_dir, r)) for r in a.run_id.split(","))
     if a.sweabs_dir and not a.final_results:
         if not a.run_id:
             raise SystemExit("--sweabs-dir needs --run-id")
         a.final_results = str(ab.final_results_path(a.sweabs_dir, a.run_id))
     if a.final_results:
-        labels = ab.read_final_results(a.final_results)
-        for model, prob in ab.final_results_problems(a.final_results).items():
-            if prob["error"]:
-                _log(f"{model}: SWE-ABS reported errors on {len(prob['error'])} instances (no ABS label for them)")
+        labels: dict = {}
+        for path in a.final_results.split(","):
+            if not Path(path).exists():
+                raise SystemExit(f"missing {path}: did that run (or batch) finish?")
+            for inst, by_model in ab.read_final_results(path).items():
+                labels.setdefault(inst, {}).update(by_model)
+            for model, prob in ab.final_results_problems(path).items():
+                if prob["error"]:
+                    _log(f"{model}: SWE-ABS reported errors on {len(prob['error'])} instances in {path} "
+                         "(no ABS label for them)")
     else:
         labels = ab.read_harness_reports(a.workdir, a.run_id)
     key_map = json.loads(Path(a.key_map).read_text()) if a.key_map else None
@@ -371,6 +390,16 @@ def cmd_thesis(a: argparse.Namespace) -> int:
                                            max(20, a.splits // 2), a.delta, a.seed, feats, eval_label, a.audit_frac)
     for p in write_thesis_outputs(res, a.out_dir):
         _log(f"wrote {p}")
+    if a.web_out:
+        web = {"simulated": res["simulated"], "n_bugs": res["n_bugs"], "eval_label": eval_label,
+               "n_splits": a.splits, "delta": a.delta, "agent": a.agent or None,
+               "datasets": sorted({r.get("dataset", "") for r in recs} - {""}),
+               "inflation": res["inflation"], "budget": res.get("budget") or [],
+               "correction": {k: res["correction"][k]
+                              for k in ("alphas", "n_audit_pool", "variants", "auroc", "methods")}}
+        Path(a.web_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.web_out).write_text(json.dumps(web, indent=1))
+        _log(f"wrote {a.web_out} for the website's Results page")
     return 0
 
 
@@ -474,6 +503,7 @@ def add_eval_commands(sub) -> None:
     ar.add_argument("--sweabs-dir", help="SWE-ABS checkout; without it the command is only printed")
     ar.add_argument("--pilot", type=int, help="only the first N instances the first model resolved")
     ar.add_argument("--instance-ids", help="comma-separated instance ids")
+    ar.add_argument("--batch", help="i/N: run only the i-th of N slices of the resolved instances (0-based)")
     ar.add_argument("--workers", type=int, default=8)
     ar.add_argument("--timeout", type=int, default=1800, help="per-instance timeout in seconds (SWE-ABS default)")
     ar.add_argument("--python", default="python", help="python of the swe-abs environment")
@@ -552,6 +582,8 @@ def add_eval_commands(sub) -> None:
     th.add_argument("--audit-frac", type=float, default=0.25)
     th.add_argument("--budgets", default="30,60,100,150,300", help="audit budgets for RQ4 ('' to skip)")
     th.add_argument("--budget-alpha", type=float, default=0.1)
+    th.add_argument("--web-out", help="also write a compact JSON for the website, e.g. web/public/data/thesis.json")
+    th.add_argument("--agent", default="", help="agent name shown with the website charts")
     th.set_defaults(fn=cmd_thesis)
 
     c = sub.add_parser("calibrate", help="build a deployment calibration from records")

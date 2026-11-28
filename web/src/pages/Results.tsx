@@ -7,6 +7,7 @@ import { useTitle } from "../hooks/useTitle";
 import { crcThreshold, lttThreshold, NEVER, pct, stats } from "../lib/conformal";
 import { MODEL_NAMES } from "../lib/format";
 import { useResults, type Results as R } from "../lib/results";
+import { useThesis, type Thesis } from "../lib/thesis";
 import { histogram, lineChart, type Series } from "../visuals/charts";
 import "../styles/results.css";
 
@@ -72,16 +73,78 @@ const RQS: [string, string, string][] = [
   ["RQ4", "Audit economics", "How many human audits does a given guarantee need, and how much do strengthened tests reduce that number?"],
 ];
 
-/** Where each research question stands. Charts replace these rows when `keel eval thesis` has run on real data. */
-function ThesisStatus() {
+const ORACLE_NAME: Record<string, string> = { orig: "original tests", abs: "strengthened tests", human: "human audit", true: "ground truth", best: "best available label" };
+const METHOD_NAME: Record<string, string> = { plain: "Plain LTT (original tests)", plain_abs: "Plain LTT (strengthened tests)", A: "Corrected, variant A",
+  B: "Corrected, variant B", cfbh: "cfBH (Jin & Candès)", cfbh_abs: "cfBH (strengthened tests)", tests_pass: "Merge if tests pass", uncalibrated_score: "Score, no calibration" };
+const SHORT: Record<string, string> = { orig: "orig", abs: "abs", human: "human", true: "truth", best: "best", plain: "plain", A: "A", B: "B", cfbh: "cfBH" };
+const COLORS = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"];
+const at = <T extends { alpha: number }>(rows: T[] | undefined, a: number) => rows?.find(r => Math.abs(r.alpha - a) < 1e-9);
+
+/** RQ1, RQ3 and RQ4 from `keel eval thesis --web-out`. Shown with a badge saying whether the data is real or simulated. */
+function ThesisResults({ t }: { t: Thesis }) {
+  const inf = Object.entries(t.inflation.by_oracle);
+  const infSer: Series[] = inf.map(([o, rows], i) => ({ key: o, name: `judged by ${ORACLE_NAME[o] || o}`, color: COLORS[i % 5], width: 2.5,
+    points: rows.map(r => [r.alpha, r.fdr] as [number, number]), label: SHORT[o] || o }));
+  infSer.push({ key: "bound", name: "target (y = α)", dash: "6 5", width: 1.5, points: t.inflation.alphas.map(a => [a, a] as [number, number]) });
+  const keep = ["plain", "A", "B", "cfbh"].filter(k => t.correction.methods[k]);
+  const violSer: Series[] = keep.map((k, i) => ({ key: k, name: METHOD_NAME[k], color: COLORS[i % 5], width: 2.5,
+    points: t.correction.methods[k].map(r => [r.alpha, r.viol_fdr] as [number, number]), label: SHORT[k] || k }));
+  violSer.push({ key: "delta", name: `δ = ${pct(t.delta)}`, dash: "6 5", width: 1.5, points: t.correction.alphas.map(a => [a, t.delta] as [number, number]) });
+  const xmax = Math.max(...t.correction.alphas, 0.3), xt = [0, 0.1, 0.2, 0.3].filter(x => x <= xmax);
+  const show = [0.1, 0.2].filter(a => t.correction.alphas.some(x => Math.abs(x - a) < 1e-9));
   return (
     <section className="card" style={{ padding: 20 }}>
-      <div className="table-scroll"><table className="data">
-        <thead><tr><th>Question</th><th>What it measures</th><th>Status</th></tr></thead>
-        <tbody>{RQS.map(([id, name, text]) => <tr key={id}><td><b>{id}</b> · {name}</td><td>{text}</td><td className="muted">Waiting for Oracle 2 and 3 runs</td></tr>)}</tbody>
+      <div className={t.simulated ? "banner" : "callout"} style={{ marginBottom: 16 }}>{t.simulated
+        ? <>Method check on <b>simulated</b> data ({t.agent || "simulated agent"}, {t.n_bugs} bugs, ground truth known). It shows the procedure behaves as the theorem says. It is not a thesis finding; real SWE-bench Verified results replace it when the oracles have run.</>
+        : <>{t.agent || "Agent"} on {t.datasets.join(", ") || "SWE-bench Verified"}: {t.n_bugs} bugs, judged against <b>{ORACLE_NAME[t.eval_label] || t.eval_label}</b>, {t.n_splits} random splits.</>}</div>
+      <div className="grid two">
+        <div>
+          <p className="chart-title">RQ1 · Inflation: plain LTT calibrated on the original tests</p>
+          <p className="chart-sub">Realised false-merge rate, by the oracle used to judge it. Above the dashed line, the certificate is inflated.</p>
+          <Chart deps={[t]} draw={h => lineChart(h, infSer, { label: "Realised false-merge rate versus target", xmax, ymax: Math.max(0.4, ...infSer.flatMap(s => s.points.map(p => p[1]))) * 1.05, labelRoom: 56, yticks: [0, 0.1, 0.2, 0.3, 0.4], xticks: xt })} />
+          <Legend items={infSer} />
+        </div>
+        <div>
+          <p className="chart-title">RQ3 · Correction: how often the bound is broken</p>
+          <p className="chart-sub">Share of splits where the true false-merge rate exceeds α. A valid method stays at or below δ.</p>
+          <Chart deps={[t]} draw={h => lineChart(h, violSer, { label: "Violation rate versus target", xmax, ymax: 1, labelRoom: 56, yticks: [0, 0.25, 0.5, 0.75, 1], xticks: xt })} />
+          <Legend items={violSer} />
+        </div>
+      </div>
+      <div className="table-scroll" style={{ marginTop: 16 }}><table className="data">
+        <thead><tr><th>Method</th>{show.map(a => <th key={a} className="num" colSpan={3}>α = {pct(a)}: FMR · P(FMR &gt; α) · merged</th>)}</tr></thead>
+        <tbody>{["plain", "A", "B", "cfbh", "tests_pass"].filter(k => t.correction.methods[k]).map(k => <tr key={k}><td>{METHOD_NAME[k] || k}</td>
+          {show.map(a => { const r = at(t.correction.methods[k], a); return r ? [<td key={a + "f"} className="num">{pct(r.fdr, 1)}</td>, <td key={a + "v"} className="num">{pct(r.viol_fdr)}</td>, <td key={a + "m"} className="num">{pct(r.merge)}</td>] : <td key={a} colSpan={3} />; })}</tr>)}</tbody>
       </table></div>
-      <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>Oracle 1 is done for OpenHands + GPT-5: 499 of 500 patches retrieved, 359 resolved, matching the submission. Simulation results are kept separate and are not reported as findings.</p>
+      {t.budget.length > 0 && <>
+        <p className="chart-title" style={{ marginTop: 20 }}>RQ4 · Audit economics at α = 10%</p>
+        <div className="table-scroll"><table className="data">
+          <thead><tr><th className="num">Audited bugs</th><th className="num">Variant A merged</th><th className="num">A violations</th><th className="num">Variant B merged</th><th className="num">B violations</th></tr></thead>
+          <tbody>{t.budget.map(r => <tr key={r.budget}><td className="num">{r.budget}</td>
+            <td className="num">{r.A_merge != null ? pct(r.A_merge) : "–"}</td><td className="num">{r.A_viol != null ? pct(r.A_viol) : "–"}</td>
+            <td className="num">{r.B_merge != null ? pct(r.B_merge) : "–"}</td><td className="num">{r.B_viol != null ? pct(r.B_viol) : "–"}</td></tr>)}</tbody>
+        </table></div>
+      </>}
     </section>
+  );
+}
+
+/** Where each research question stands. */
+function ThesisStatus() {
+  const { data } = useThesis();
+  const real = data && !data.simulated;
+  return (
+    <>
+      <section className="card" style={{ padding: 20, marginBottom: 20 }}>
+        <div className="table-scroll"><table className="data">
+          <thead><tr><th>Question</th><th>What it measures</th><th>Status</th></tr></thead>
+          <tbody>{RQS.map(([id, name, text]) => <tr key={id}><td><b>{id}</b> · {name}</td><td>{text}</td>
+            <td className="muted">{real && id !== "RQ2" ? "Results below" : "Waiting for Oracle 2 and 3 runs"}</td></tr>)}</tbody>
+        </table></div>
+        <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>Oracle 1 is done for OpenHands + GPT-5: 499 of 500 patches retrieved, 359 resolved, matching the submission.</p>
+      </section>
+      {data && <ThesisResults t={data} />}
+    </>
   );
 }
 

@@ -28,6 +28,7 @@ keel eval submission data/submissions/20250807_openhands_gpt5 \\
 keel eval abs-docker-build
 keel eval abs-run --docker --models-root data/submissions --models 20250807_openhands_gpt5 --run-id pilot --pilot 20
 keel eval abs-labels results/agents/20250807_openhands_gpt5.jsonl --results-dir results/sweabs --run-id pilot`}</Code>
+      <p>No such machine? Run the <em>Oracle 2 – SWE-ABS (batched)</em> workflow from the Actions tab: it splits the instances into batches (<code>--batch i/N</code>) across GitHub's runners and merges them with <code>abs-labels --run-id batch-0,batch-1,…</code>. It is experimental because runners have little disk.</p>
       <p>Check before the full run: <code>abs_pass_but_orig_fail</code> near 0, <code>missing</code> = 0, and at least 5% of resolved patches flipped to wrong. A flipped patch is a <em>potential</em> silent failure until a person confirms it.</p>
 
       <h2>3 · Oracle 3: human audit</h2>
@@ -35,12 +36,13 @@ keel eval abs-labels results/agents/20250807_openhands_gpt5.jsonl --results-dir 
       <Code lang="shell">{`keel eval audit-export results/agents/20250807_openhands_gpt5.jsonl --instances results/verified.jsonl --out results/audit
 keel eval audit-status --audit results/audit
 keel eval audit-import results/agents/20250807_openhands_gpt5.jsonl --audit results/audit`}</Code>
-      <p>Labels are usable at Cohen's κ ≥ 0.6. "Unsure" counts as wrong; rerun with <code>--unsure-as-missing</code> for the sensitivity analysis. Do not change <code>--audit-frac</code> or the salt after exporting.</p>
+      <p>Labels are usable at Cohen's κ ≥ 0.6. For two ratings of every item, export with <code>--double-frac 1.0</code> (about twice the hours). "Unsure" counts as wrong; rerun with <code>--unsure-as-missing</code> for the sensitivity analysis. Do not change <code>--audit-frac</code> or the salt after exporting.</p>
 
       <h2>4 · Experiments</h2>
       <Code lang="shell">{`keel eval labels-status results/agents/20250807_openhands_gpt5.jsonl
-keel eval thesis results/agents/20250807_openhands_gpt5.jsonl --out-dir results/thesis/openhands`}</Code>
-      <p>Writes the RQ1 inflation table, the RQ3 comparison of plain LTT with variants A and B, and the RQ4 audit-budget curve, as Markdown and SVG. Variant A needs Oracles 1 and 3; variant B needs 2 and 3; RQ1 runs with 1 and 2 alone.</p>
+keel eval thesis results/agents/20250807_openhands_gpt5.jsonl --out-dir results/thesis/openhands \
+    --web-out web/public/data/thesis.json --agent "OpenHands + GPT-5"`}</Code>
+      <p>Writes the RQ1 inflation table, the RQ3 comparison of plain LTT with variants A and B and the cfBH baseline, and the RQ4 audit-budget curve, as Markdown and SVG. Variant A needs Oracles 1 and 3; variant B needs 2 and 3; RQ1 runs with 1 and 2 alone.</p>
       <p className="callout warn">Keep a dated entry for every run (command, commit, output folder) in <code>docs/experiment-log.md</code>. Full details are in <a href="https://github.com/feedofmri/keel/blob/main/docs/thesis-gap1.md">docs/thesis-gap1.md</a>. Results appear on the <Link to="/results">Results</Link> page once they exist.</p>
     </div>
   );

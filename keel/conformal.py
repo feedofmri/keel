@@ -270,6 +270,49 @@ def tier_thresholds(scores: list[float], wrong: list[bool], alpha: float, beta: 
     return Tiers(merge=merge, reject=min(above) if above else NO_REJECT)
 
 
+# ---------------------------------------------------------------------------------------------
+# Conformal selection (cfBH), a baseline
+# ---------------------------------------------------------------------------------------------
+
+def conformal_pvalues(cal_scores: list[float], cal_wrong: list[bool], test_scores: list[float]) -> list[float]:
+    """Conformal p-values for H0_j: test patch j is wrong (Jin & Candes, Selection by Prediction).
+
+    Lower scores are more trustworthy. The null calibration points are the wrong ones:
+    p_j = (1 + #{i : wrong_i and s_i <= s_j}) / (n + 1). Ties count against selection (conservative,
+    no randomisation). Gated patches (s >= 1) get p = 1.
+    """
+    n = len(cal_scores)
+    nulls = sorted(s for s, w in zip(cal_scores, cal_wrong) if w)
+    import bisect
+    out = []
+    for s in test_scores:
+        if s >= GATED:
+            out.append(1.0)
+        else:
+            out.append((1 + bisect.bisect_right(nulls, s)) / (n + 1))
+    return out
+
+
+def cfbh_select(cal_scores: list[float], cal_wrong: list[bool], test_scores: list[float], alpha: float) -> list[bool]:
+    """Conformal selection with Benjamini-Hochberg at level alpha (cfBH).
+
+    Selects a batch of test patches with E[share of selected that are wrong] <= alpha, if labels are
+    correct and calibration and test patches are exchangeable. Unlike LTT it bounds the FDR in
+    expectation over the draw, not with probability 1 - delta, and it needs the whole test batch.
+    """
+    p = conformal_pvalues(cal_scores, cal_wrong, test_scores)
+    m = len(p)
+    if not m:
+        return []
+    order = sorted(range(m), key=lambda j: p[j])
+    k = 0
+    for rank, j in enumerate(order, start=1):
+        if p[j] <= alpha * rank / m:
+            k = rank
+    chosen = set(order[:k])
+    return [j in chosen for j in range(m)]
+
+
 def threshold(method: str, scores: list[float], wrong: list[bool], alpha: float, delta: float = 0.1,
               grid: list[float] | None = None) -> float:
     if method == "crc":

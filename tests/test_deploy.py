@@ -66,3 +66,60 @@ def test_config_defaults_and_validation():
     cfg.method = "bonferroni"
     with pytest.raises(ValueError):
         cfg.validate()
+
+
+def test_cfbh_selects_low_scores_and_controls_fdr_on_clean_labels():
+    import random
+    rng = random.Random(5)
+
+    def draw(n):
+        out = []
+        for _ in range(n):
+            w = rng.random() < 0.4
+            out.append((min(0.999, max(0.0, rng.gauss(0.6 if w else 0.25, 0.2))), w))
+        return out
+
+    alpha, fdrs = 0.2, []
+    for _ in range(300):
+        cal, test = draw(200), draw(100)
+        sel = conformal.cfbh_select([s for s, _ in cal], [w for _, w in cal], [s for s, _ in test], alpha)
+        k = sum(sel)
+        fdrs.append(sum(1 for x, (_, w) in zip(sel, test) if x and w) / k if k else 0.0)
+    assert sum(fdrs) / len(fdrs) <= alpha + 0.01
+    assert conformal.cfbh_select([0.1], [False], [1.0], 0.5) == [False]  # gated patches are never selected
+    assert conformal.conformal_pvalues([0.1, 0.2, 0.9], [False, True, True], [0.15, 0.95]) == [0.25, 0.75]
+
+
+def test_abs_batches_cover_every_instance_and_labels_combine(tmp_path, monkeypatch):
+    import argparse
+    import json as js
+
+    from keel.eval import abs_labels as ab
+    from keel.eval import cli as ecli
+    from keel.eval import records as rec_io
+
+    ids = [f"repo__x-{i}" for i in range(7)]
+    monkeypatch.setattr(ab, "check_layout", lambda root, models: {m: len(ids) for m in models})
+    monkeypatch.setattr(ab, "ready_instances", lambda d: list(reversed(ids)))
+    seen = []
+    monkeypatch.setattr(ecli, "_abs_run_docker", lambda a, models, got: seen.append(got) or 0)
+    for i in range(3):
+        a = argparse.Namespace(models="m", models_root="x", instance_ids=None, pilot=None, batch=f"{i}/3", docker=True)
+        assert ecli.cmd_abs_run(a) == 0
+    assert sorted(x for b in seen for x in b) == sorted(ids) and len({x for b in seen for x in b}) == 7
+
+    # two batch results combine into one set of labels
+    res = tmp_path / "res" / "eval_agent"
+    for run, data in (("batch-0", {"repo__x-0": {"pass": ["m"]}}), ("batch-1", {"repo__x-1": {"fail": ["m"]}})):
+        (res / run).mkdir(parents=True)
+        (res / run / "final_results.json").write_text(js.dumps(data))
+    recs = [{"task_id": t, "dataset": "d", "candidates": [{"candidate_id": "m-0", "generator": "m", "wrong": False,
+                                                          "gates": [], "features": {}, "labels": {"orig": False}}]}
+            for t in ("repo__x-0", "repo__x-1")]
+    path = tmp_path / "recs.jsonl"
+    rec_io.save(path, recs)
+    a = argparse.Namespace(records=str(path), results_dir=str(tmp_path / "res"), run_id="batch-0,batch-1",
+                           final_results=None, sweabs_dir=None, workdir=None, key_map=None, no_monotone=False, out=None)
+    assert ecli.cmd_abs_labels(a) == 0
+    got = {r["task_id"]: r["candidates"][0]["labels"]["abs"] for r in rec_io.load(path)}
+    assert got == {"repo__x-0": False, "repo__x-1": True}

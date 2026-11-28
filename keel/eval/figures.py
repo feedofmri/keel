@@ -116,7 +116,7 @@ def write_thesis_outputs(results: dict, out_dir: str | Path) -> list[Path]:
     if cor:
         rows = method_rows(cor["methods"])
         _write_csv(out / "rq3_correction.csv", rows)
-        keep = [m for m in ("plain", "plain_abs", "A", "B", "uncalibrated_score") if m in cor["methods"]]
+        keep = [m for m in ("plain", "plain_abs", "A", "B", "cfbh", "uncalibrated_score") if m in cor["methods"]]
         fmr = {m: [(r["alpha"], r["fdr"]) for r in cor["methods"][m]] for m in keep}
         viol = {m: [(r["alpha"], r["viol_fdr"]) for r in cor["methods"][m]] for m in keep}
         merge = {m: [(r["alpha"], r["merge"]) for r in cor["methods"][m]] for m in keep}

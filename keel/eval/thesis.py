@@ -2,7 +2,8 @@
 
 RQ1  inflation    calibrate on the held-out tests ("orig"), measure the realised false-merge rate
                   against a better oracle ("abs", "human", or "true" in simulation)
-RQ3  correction   noise-corrected LTT (variants A and B) versus plain LTT and the baselines
+RQ3  correction   noise-corrected LTT (variants A and B) versus plain LTT, conformal selection (cfBH,
+                  Jin & Candes) and the heuristic baselines
 RQ4  audit budget how the merge rate of the corrected gate grows with the number of audited bugs
 
 Splits. A fixed audit pool (chosen by a hash of the task id, so the same bugs are audited in every
@@ -138,6 +139,12 @@ def evaluate_noisy(records: list[dict], alphas: list[float] | None = None, n_spl
                 else:
                     thr = conformal.ltt_threshold(cs, cw, alpha, delta, g)
                 acc.add(v, alpha, [t["score"] <= thr and t["score"] < conformal.GATED for t in test_sel], tw)
+            # cfBH baselines (Jin & Candes): finite-sample FDR in expectation, assuming the oracle labels are clean.
+            ts = [t["score"] for t in test_sel]
+            for name, (cw, _, _) in (("cfbh", prepared.get("plain", (None,) * 3)),
+                                     ("cfbh_abs", prepared.get("plain_abs", (None,) * 3))):
+                if cw is not None:
+                    acc.add(name, alpha, conformal.cfbh_select(cs, cw, ts, alpha), tw)
             for name, rule in BASELINES.items():
                 acc.add(name, alpha, [rule(t, alpha) for t in test_sel], tw)
 

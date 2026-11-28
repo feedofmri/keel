@@ -149,3 +149,18 @@ of oracles. RQ2 (which signals separate silent failures) uses the same records; 
 * A Docker engine: `abs-run --docker` needs Docker with an x86-64 Linux engine and enough disk.
 * The human verdicts.
 * Variant C (prediction-powered inference, Einbinder et al., TPAMI 2025) is not implemented.
+
+
+## Additions (November 28)
+
+- **cfBH baseline.** RQ3 now also reports conformal selection with Benjamini–Hochberg (Jin & Candès),
+  `cfbh` on the original-test labels and `cfbh_abs` on strengthened-test labels
+  (`keel/conformal.py: cfbh_select`). It controls the FDR in expectation when labels are clean, and is
+  expected to break, like plain LTT, when they are not.
+- **Oracle 2 without a large machine.** `keel eval abs-run --batch i/N` runs one slice of the resolved
+  instances; `keel eval abs-labels --run-id batch-0,batch-1,…` combines the slices. The
+  *Oracle 2 – SWE-ABS (batched)* workflow in the Actions tab runs the slices in parallel on GitHub's
+  runners and uploads records with both labels. It is experimental: a standard runner has little disk, so
+  keep batches near 10 instances and rerun any batch that fails.
+- **Website.** `keel eval thesis … --web-out web/public/data/thesis.json --agent "<name>"` writes the
+  RQ1 / RQ3 / RQ4 numbers the Results page draws. Simulated records are always badged as a simulation.
