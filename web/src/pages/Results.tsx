@@ -11,8 +11,8 @@ import { histogram, lineChart, type Series } from "../visuals/charts";
 import "../styles/results.css";
 
 const SERIES: Record<string, { name: string; color: string; width: number }> = {
-  keel_crc: { name: "Keel · CRC", color: "--series-1", width: 2.5 },
-  keel_ltt: { name: "Keel · LTT", color: "--series-2", width: 2.5 },
+  keel_ltt: { name: "Keel · LTT", color: "--series-1", width: 2.5 },
+  keel_crc: { name: "Keel · CRC (legacy)", color: "--series-2", width: 2.5 },
   tests_pass: { name: "Merge if tests pass", color: "--series-3", width: 2 },
   self_confidence: { name: "Model self-confidence ≥ 1−α", color: "--series-4", width: 2 },
   uncalibrated_score: { name: "Keel score, no calibration", color: "--series-5", width: 2 },
@@ -28,15 +28,18 @@ export default function Results() {
   useTitle("Keel Results");
   const { data, error } = useResults();
   const [alpha, setAlpha] = useState(0.1);
-  const [method, setMethod] = useState<Method>("crc");
-  const thr = data ? (method === "crc" ? crcThreshold(data.slider.cal, alpha) : lttThreshold(data.slider.cal, alpha, data.evaluation.delta || 0.1)) : NEVER;
+  const [method, setMethod] = useState<Method>("ltt");
+  const thr = data ? (method === "crc" ? crcThreshold(data.slider.cal, alpha) : lttThreshold(data.slider.cal, alpha, data.evaluation.delta || 0.1, data.slider.grid)) : NEVER;
   return (
     <>
     <div className="page-results">
       <div className="wrap">
         <section className="band inv" data-dark-zone style={{ padding: "104px 0 56px", marginTop: -64 }}>
-          <h1 className="h-hero" style={{ margin: "18px 0 12px" }}>Benchmark results</h1>
-          <p className="p-large" style={{ margin: "0 0 28px" }}>Select a risk level to see the share of fixes Keel would merge automatically and the observed error rate.</p>
+          <h1 className="h-hero" style={{ margin: "18px 0 12px" }}>Results</h1>
+          <p className="p-large" style={{ margin: "0 0 20px" }}>The thesis results on SWE-bench Verified will appear here as the three oracles are run. Below is the QuixBugs pilot that tested the pipeline.</p>
+          <ThesisStatus />
+          <h2 className="h-sec" style={{ margin: "40px 0 8px" }}>QuixBugs pilot</h2>
+          <div className="banner" style={{ marginBottom: 18 }}>Pilot, not evidence for the thesis. All 19 incorrect candidates failed the visible tests, so "merge if tests pass" gives the same result as Keel here. There are no silent failures in this data, and its calibration split is too small for LTT to certify α = 10%.</div>
           {error && <div className="banner">Could not load results: {error}</div>}
           {data ? <Explorer data={data} alpha={alpha} setAlpha={setAlpha} method={method} setMethod={setMethod} thr={thr} />
             : !error && <p className="muted">Loading results…</p>}
@@ -46,19 +49,39 @@ export default function Results() {
     </div>
     <Section tone="tint" title="Methodology">
       <Points cols={4} items={[
-        { idx: "01", title: "Hidden tests", text: "Keel is shown half of each bug's failing tests. A patch is counted as correct only if it also passes the hidden half." },
-        { idx: "02", title: "Official harnesses", text: "QuixBugs labels are verified for all 40 programs; SWE-bench Lite is run in the official Docker harness." },
+        { idx: "01", title: "Hidden tests", text: "In the pilot, Keel sees half of each bug's failing tests. A patch counts as correct only if it also passes the hidden half." },
+        { idx: "02", title: "Three oracles", text: "The thesis labels every SWE-bench Verified patch three ways: original tests, SWE-ABS strengthened tests, and a human audit." },
         { idx: "03", title: "Repeated splits", text: "Bugs are divided into fitting, calibration and test sets 200 times at random. Curves show the mean." },
         { idx: "04", title: "Baseline policies", text: "Merging when tests pass, merging on model self-confidence, and Keel's score without calibration." },
       ]} />
       <Link className="more" to="/docs/evaluation">Reproduce the evaluation <span className="arrow">→</span></Link>
     </Section>
     <NextLinks links={[
-      { to: "/guarantee", title: "The guarantee", text: "Why Keel remains within the bound." },
-      { to: "/models", title: "Meta models", text: "The contribution of each model to the score." },
-      { to: "/docs", title: "Quickstart", text: "Set up Keel on a repository." },
+      { to: "/guarantee", title: "The guarantee", text: "What the bound says, and what it assumes." },
+      { to: "/dataset", title: "Dataset", text: "Agent patches with three labels each." },
+      { to: "/docs/reproduce", title: "Reproduce", text: "Run the three oracles and the experiments." },
     ]} />
     </>
+  );
+}
+
+const RQS: [string, string, string][] = [
+  ["RQ1", "Inflation", "How far does test-label noise inflate a certified false-merge guarantee? Plain LTT calibrated on the original tests, measured against strengthened tests and the human audit."],
+  ["RQ2", "Silent failures", "Which inexpensive signals separate patches that pass the tests but are wrong?"],
+  ["RQ3", "Correction", "Does noise-corrected LTT keep the true false-merge rate below α, and how much automation does it cost?"],
+  ["RQ4", "Audit economics", "How many human audits does a given guarantee need, and how much do strengthened tests reduce that number?"],
+];
+
+/** Where each research question stands. Charts replace these rows when `keel eval thesis` has run on real data. */
+function ThesisStatus() {
+  return (
+    <section className="card" style={{ padding: 20 }}>
+      <div className="table-scroll"><table className="data">
+        <thead><tr><th>Question</th><th>What it measures</th><th>Status</th></tr></thead>
+        <tbody>{RQS.map(([id, name, text]) => <tr key={id}><td><b>{id}</b> · {name}</td><td>{text}</td><td className="muted">Waiting for Oracle 2 and 3 runs</td></tr>)}</tbody>
+      </table></div>
+      <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>Oracle 1 is done for OpenHands + GPT-5: 499 of 500 patches retrieved, 359 resolved, matching the submission. Simulation results are kept separate and are not reported as findings.</p>
+    </section>
   );
 }
 
@@ -75,7 +98,7 @@ function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerPro
   };
   return (
     <>
-      {data.simulated && <div className="banner" style={{ marginBottom: 18 }}>These results use simulated evaluation data. They will be replaced by QuixBugs and SWE-bench Lite results when the benchmark runs are complete.</div>}
+      {data.simulated && <div className="banner" style={{ marginBottom: 18 }}>These results use simulated data. They are not a result of the thesis.</div>}
       <section className="card controls">
         <div className="slider-row">
           <label htmlFor="alpha"><span>Risk level α</span><span>{pct(alpha)}</span></label>
@@ -83,7 +106,7 @@ function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerPro
         </div>
         <div>
           <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Guarantee</div>
-          <Segmented label="Guarantee" value={method} onChange={setMethod} options={[["crc", "CRC · per bug"], ["ltt", "LTT · per merge"]]} />
+          <Segmented label="Guarantee" value={method} onChange={setMethod} options={[["ltt", "LTT · per merge"], ["crc", "CRC · per bug (legacy)"]]} />
         </div>
       </section>
       <section className="grid tiles" aria-live="polite">
@@ -106,11 +129,11 @@ function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerPro
 function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) {
   const [metric, setMetric] = useState<Metric>("risk");
   const ev = data.evaluation, methods = ev.methods;
-  const order = ["keel_crc", "keel_ltt", "tests_pass", "self_confidence", "uncalibrated_score"].filter(k => methods[k]);
+  const order = ["keel_ltt", "keel_crc", "tests_pass", "self_confidence", "uncalibrated_score"].filter(k => methods[k]);
   const ser: Series[] = order.map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r[metric]] as [number, number]), label: k.startsWith("keel") ? SERIES[k].name : "" }));
   ser.push({ key: "bound", name: "Guaranteed bound (y = α)", dash: "6 5", width: 1.5, points: ev.alphas.map(x => [x, x] as [number, number]) });
   const ymax = Math.min(1, Math.max(0.5, ...ser.flatMap(s => s.points.map(p => p[1]))) * 1.05);
-  const mser: Series[] = ["keel_crc", "keel_ltt"].filter(k => methods[k]).map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r.merge] as [number, number]), label: SERIES[k].name }));
+  const mser: Series[] = ["keel_ltt", "keel_crc"].filter(k => methods[k]).map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r.merge] as [number, number]), label: SERIES[k].name }));
   if (methods.oracle) mser.push({ key: "oracle", name: "Oracle (merges exactly the correct fixes)", dash: "6 5", width: 1.5, points: methods.oracle.map(r => [r.alpha, r.merge] as [number, number]) });
   return (
     <>
@@ -142,7 +165,7 @@ function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) 
           <Legend items={mser} />
         </div>
         <div className="card">
-          <p className="chart-title">Meta models compared <span className="muted" style={{ fontWeight: 400 }}>(α = 10%)</span></p>
+          <p className="chart-title">Generators compared <span className="muted" style={{ fontWeight: 400 }}>(α = 10%)</span></p>
           <div className="table-scroll"><table className="data">
             <thead><tr><th>Models</th><th className="num">Solve@k</th><th className="num">Score AUROC</th><th className="num">Auto-merged</th><th className="num">$ / auto-merge</th></tr></thead>
             <tbody>{(data.models || []).map(r => <tr key={r.models}>

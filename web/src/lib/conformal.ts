@@ -36,9 +36,14 @@ export function stats(points: Point[], thr: number) {
   const n = points.length;
   return { k, w, n, merge: n ? k / n : 0, risk: n ? w / n : 0, fdr: k ? w / k : 0 };
 }
-export function lttThreshold(cal: Point[], alpha: number, delta: number): number {
-  let best = NEVER; const level = delta / LTT_GRID.length;
-  for (const lam of LTT_GRID) { const s = stats(cal, lam); if (binomP(s.w, s.k, alpha) <= level) best = Math.max(best, lam); }
+/** Fixed-sequence Learn-then-Test (keel/conformal.py ltt_threshold): thresholds from strict to loose, accepted
+ *  while the exact binomial test rejects "false-merge rate > alpha" at level delta, stopping at the first failure. */
+export function lttThreshold(cal: Point[], alpha: number, delta: number, grid?: number[]): number {
+  let best = NEVER;
+  for (const lam of [...(grid && grid.length ? grid : LTT_GRID)].sort((a, b) => a - b)) {
+    const s = stats(cal, lam);
+    if (binomP(s.w, s.k, alpha) <= delta) best = lam; else break;
+  }
   return best;
 }
 export const pct = (x: number, d = 0) => (100 * x).toFixed(d) + "%";

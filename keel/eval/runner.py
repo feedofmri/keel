@@ -205,7 +205,9 @@ def slider_data(records: list[dict], seed: int = 0) -> dict:
     sr = run_split(records, rng)
     return {"cal": [[round(s, 6), int(w)] for s, w in sr.cal],
             "test": [[round(t["score"], 6), int(t["wrong"]), int(bool(t["gates"])),
-                      round(t["features"].get("self_confidence", 0.5), 4)] for t in sr.test]}
+                      round(t["features"].get("self_confidence", 0.5), 4)] for t in sr.test],
+            # LTT grid from the fit split, so the browser runs the same fixed-sequence test as Python
+            "grid": [round(g, 6) for g in sr.ordered_grid("orig", 0.1)]}
 
 
 def model_comparison(records: list[dict], alpha: float = 0.1, n_splits: int = 100, seed: int = 0) -> list[dict]:

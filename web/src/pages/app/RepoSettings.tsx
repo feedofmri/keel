@@ -5,7 +5,8 @@ import { useAsync } from "../../hooks/useAsync";
 import { useRepoName } from "../../hooks/useRepoName";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
-import { crcThreshold, stats } from "../../lib/conformal";
+import { crcThreshold, lttThreshold, stats } from "../../lib/conformal";
+import { METHOD_LABEL, type Method } from "../../lib/types";
 import { MODEL_NAMES, repoPath } from "../../lib/format";
 import { KEYS } from "../../lib/modelKeys";
 import { useResults } from "../../lib/results";
@@ -78,7 +79,7 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
   const [models, setModels] = useState<string[]>(current?.models || ["muse-spark", "muse-spark-open"]);
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [alpha, setAlpha] = useState(current?.alpha ?? 0.1);
-  const [method, setMethod] = useState<"crc" | "ltt">(current?.method || "crc");
+  const [method, setMethod] = useState<Method>(current?.method || "ltt");
   const [autoMerge, setAutoMerge] = useState(current?.autoMerge ?? false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,9 +106,9 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
   };
   const preview = useMemo(() => {
     if (!results) return null;
-    const thr = crcThreshold(results.slider.cal, alpha);
+    const thr = method === "crc" ? crcThreshold(results.slider.cal, alpha) : lttThreshold(results.slider.cal, alpha, 0.1, results.slider.grid);
     return thr < 0 ? null : Math.round(stats(results.slider.test, thr).merge * 100);
-  }, [results, alpha]);
+  }, [results, alpha, method]);
 
   const activate = async () => {
     const s = settings(); setErr("");
@@ -158,8 +159,8 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
         </section>}
 
         {step === 1 && <section className="panel-step on">
-          <h2>Meta models</h2>
-          <p className="p-small">Using two independent models provides the strongest signal. API keys are stored as encrypted GitHub repository secrets. Keys saved in <Link to="/app/settings/keys">Settings → Model keys</Link> are filled in automatically; type a value here only to use a different one for this repository.</p>
+          <h2>Models</h2>
+          <p className="p-small">Two independent models give a stronger agreement signal. API keys are stored as encrypted GitHub repository secrets. Keys saved in <Link to="/app/settings/keys">Settings → Model keys</Link> are filled in automatically; type a value here only to use a different one for this repository.</p>
           <div className="checks">{MODELS.map(([id, text]) => (
             <label className="check" key={id}>
               <input type="checkbox" checked={models.includes(id)} onChange={e => setModels(m => e.target.checked ? [...m, id] : m.filter(x => x !== id))} />
@@ -182,15 +183,16 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
 
         {step === 2 && <section className="panel-step on">
           <h2>Risk level</h2>
-          <p className="p-small">Keel merges automatically only below a threshold calibrated so that, on average, no more than α of bugs receive an incorrect merge.</p>
+          <p className="p-small">α is the share of automatically merged fixes you accept being wrong. Keel merges only below a threshold certified for that α on a calibration built for this repository. Until the repository has one, Keel labels fixes and merges nothing.</p>
           <div className="alpha-big"><span className="num">{Math.round(alpha * 100)}%</span>
             <input type="range" min={0.02} max={0.3} step={0.01} value={alpha} onChange={e => setAlpha(+e.target.value)} aria-label="Risk level alpha" /></div>
           <p className="preview">{!results ? "" : preview == null
-            ? "At this level the shared calibration cannot certify a threshold, so every fix would be sent for review."
-            : <>With the shared calibration, Keel would merge approximately <b>{preview}%</b> of fixes automatically and send the remainder for review.</>}</p>
+            ? "For comparison: on the QuixBugs pilot no threshold can be certified at this level."
+            : <>For comparison: on the QuixBugs pilot this policy would merge about <b>{preview}%</b> of fixes. Your repository needs its own calibration before anything is merged.</>}</p>
           <div className="field"><label>Guarantee</label><div className="checks">
-            <label className="check"><input type="radio" name="method" checked={method === "crc"} onChange={() => setMethod("crc")} /><div><b>Per bug (conformal risk control)</b><span>On average, no more than α of bugs receive an incorrect merge. More fixes are merged.</span></div></label>
-            <label className="check"><input type="radio" name="method" checked={method === "ltt"} onChange={() => setMethod("ltt")} /><div><b>Per merge (Learn-then-Test)</b><span>No more than α of merges are incorrect, with 90% confidence. A stricter policy.</span></div></label>
+            <label className="check"><input type="radio" name="method" checked={method === "ltt"} onChange={() => setMethod("ltt")} /><div><b>Test labels (Learn-then-Test)</b><span>With 90% confidence, at most α of merged fixes fail the tests. Tests can miss wrong fixes.</span></div></label>
+            <label className="check"><input type="radio" name="method" checked={method === "noisy"} onChange={() => setMethod("noisy")} /><div><b>Corrected with a human audit</b><span>With 90% confidence, at most α of merged fixes are wrong by human judgment. Needs a calibration that includes audited fixes.</span></div></label>
+            <label className="check"><input type="radio" name="method" checked={method === "crc"} onChange={() => setMethod("crc")} /><div><b>Per bug (CRC, legacy)</b><span>On average, at most α of all runs end with a wrong merge. Does not bound the error among merged fixes.</span></div></label>
           </div></div>
           <div className="field"><label>When a fix is labelled AUTO-MERGE</label><div className="checks">
             <label className="check"><input type="radio" name="merge" checked={!autoMerge} onChange={() => setAutoMerge(false)} /><div><b>Label only</b><span>Keel opens the pull request with the label; a maintainer completes the merge.</span></div></label>
@@ -204,13 +206,11 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
           <p className="p-small">Keel will store the keys as repository secrets and open a single pull request that adds <code>.github/workflows/keel.yml</code> and <code>.keel.toml</code>. Merge it to {current ? "apply the changes" : "go live"}.</p>
           <div className="found">
             <div><div className="k">Models</div><div className="v">{models.map(m => MODEL_NAMES[m]).join(", ") || "none"}</div></div>
-            <div><div className="k">Policy</div><div className="v">α {Math.round(alpha * 100)}% · {method.toUpperCase()} · {autoMerge ? "auto-merge" : "label only"}</div></div>
+            <div><div className="k">Policy</div><div className="v">α {Math.round(alpha * 100)}% · {METHOD_LABEL[method]} · {autoMerge ? "auto-merge" : "label only"}</div></div>
             <div><div className="k">Secrets to store</div><div className="v">{new Set([...Object.keys(settings().secrets),
               ...models.flatMap(m => KEYS[m].map(k => k[0])).filter(id => saved[id])]).size}</div></div>
           </div>
-          {shared.data && <p className={`callout${shared.data.available ? "" : " warn"}`} style={{ marginTop: 24 }}>{shared.data.available
-            ? <>The pull request also adds the shared calibration ({shared.data.n} held-out bugs, {shared.data.source}) as <code>.keel/calibration.json</code>, which sets the merge threshold.</>
-            : <>No shared calibration has been published yet. Keel will label fixes but will not merge any automatically until a calibration is added.</>}</p>}
+          {shared.data && <p className="callout warn" style={{ marginTop: 24 }}>This repository has no calibration of its own yet, so Keel will label fixes but merge none automatically. A guarantee measured on other projects does not carry over. <Link to="/docs/calibration">How to build one →</Link></p>}
           {!done && <div className="nav-steps">
             <button className="btn" onClick={() => go(2)}>Back</button>
             <button className="btn primary" disabled={busy} onClick={activate}>{busy ? "Opening pull request…" : <>Open {current ? "settings" : "setup"} pull request <span className="arrow">→</span></>}</button>

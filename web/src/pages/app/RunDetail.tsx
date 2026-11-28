@@ -7,6 +7,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
 import { MODEL_NAMES, repoPath } from "../../lib/format";
+import { METHOD_LABEL, type Method } from "../../lib/types";
 
 const fmt = (v: number | string | null | undefined, d = 3) => (v == null ? "–" : Number(v).toFixed(d));
 
@@ -38,7 +39,7 @@ export default function RunDetail() {
 
       <div className="kpis k5">
         <div><div className="k">Risk score</div><div className="v">{fmt(r.selected_score)}</div><div className="s">selected candidate</div></div>
-        <div><div className="k">Threshold λ̂</div><div className="v">{fmt(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} · {(rep.method || "crc").toUpperCase()}</div></div>
+        <div><div className="k">Threshold λ̂</div><div className="v">{r.threshold != null && r.threshold < 0 ? "none" : fmt(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} · {METHOD_LABEL[(rep.method || "crc") as Method] || rep.method}{r.reject_threshold != null ? ` · reject ≥ ${fmt(r.reject_threshold)}` : ""}</div></div>
         <div><div className="k">Candidates</div><div className="v">{r.n_candidates ?? "–"}</div><div className="s">{cands.length ? `${cands.filter(c => !c.gates.length).length} passed the gates` : "details not stored"}</div></div>
         <div><div className="k">Model cost</div><div className="v">${fmt(r.cost_usd, 3)}</div><div className="s">this run</div></div>
         <div><div className="k">Duration</div><div className="v">{secs == null ? "–" : secs < 90 ? `${Math.round(secs)}s` : `${Math.round(secs / 60)}m`}</div><div className="s">on your runner</div></div>
@@ -46,13 +47,14 @@ export default function RunDetail() {
 
       <div className="grid2" style={{ marginTop: 40 }}>
         <div className="panel-box">
-          <h3>Why {r.decision === "AUTO-MERGE" ? "it auto-merged" : "it needs review"}</h3>
+          <h3>Why {r.decision === "AUTO-MERGE" ? "it auto-merged" : r.tier === "reject" ? "it is likely wrong" : "it needs review"}</h3>
           {(rep.reasons || []).length ? <ul className="bullets">{rep.reasons!.map(x => <li key={x}>{x}</li>)}</ul> : <p className="p-small">No reasons were reported.</p>}
         </div>
         <div className="panel-box">
           <h3>Guarantee</h3>
           <p className="p-small">{rep.guarantee || "No calibration was available, so Keel did not auto-merge."}</p>
-          {rep.n_calibration != null && <p className="p-small" style={{ marginTop: 8 }}>Calibration: {rep.n_calibration} held-out bugs. <Link to="/app/calibration">View calibration status →</Link></p>}
+          {rep.n_calibration != null && <p className="p-small" style={{ marginTop: 8 }}>Calibration: {rep.n_calibration} patches{rep.n_audit ? `, ${rep.n_audit} human-audited` : ""}. <Link to="/app/calibration">View calibration status →</Link></p>}
+          <p className="p-small muted" style={{ marginTop: 8 }}>The guarantee is about the threshold over many fixes, not about this one fix.{rep.method !== "noisy" ? " It counts a fix as wrong only if tests catch it, and tests can miss wrong fixes." : ""}</p>
         </div>
       </div>
 

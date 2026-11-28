@@ -22,6 +22,8 @@
   "n_splits": 200,
   "delta": 0.1,
   "n_bugs": 40,
+  "cal_label": "orig",
+  "eval_label": "orig",
   "auroc": 1.0,
   "methods": {
    "keel_crc": [
@@ -187,8 +189,8 @@
      "risk_sd": 0.0,
      "fdr": 0.0,
      "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
+     "merge": 0.0,
+     "merge_sd": 0.0,
      "viol_risk": 0.0,
      "viol_fdr": 0.0
     },
@@ -198,8 +200,98 @@
      "risk_sd": 0.0,
      "fdr": 0.0,
      "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    }
+   ],
+   "keel_ltt_bonferroni": [
+    {
+     "alpha": 0.05,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.1,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.15,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.2,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.25,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.3,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.4,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
+     "viol_risk": 0.0,
+     "viol_fdr": 0.0
+    },
+    {
+     "alpha": 0.5,
+     "risk": 0.0,
+     "risk_sd": 0.0,
+     "fdr": 0.0,
+     "fdr_sd": 0.0,
+     "merge": 0.0,
+     "merge_sd": 0.0,
      "viol_risk": 0.0,
      "viol_fdr": 0.0
     }
@@ -710,6 +802,9 @@
     0,
     1.0
    ]
+  ],
+  "grid": [
+   0.377541
   ]
  },
  "models": [

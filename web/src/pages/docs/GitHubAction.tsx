@@ -15,9 +15,11 @@ export default function GitHubAction() {
         ["models", "muse-spark,muse-spark-open", "Comma-separated generators."],
         ["attacker", "muse-spark", "Model that writes adversarial tests; 'none' to disable."],
         ["alpha", "from .keel.toml", "Risk level α."],
-        ["method", "from .keel.toml", "crc or ltt."],
+        ["method", "from .keel.toml", "ltt, noisy or crc."],
+        ["delta", "from .keel.toml", "Error budget δ."],
+        ["beta", "from .keel.toml", "Reject-tier level β."],
         ["k", "from .keel.toml", "Samples per model."],
-        ["calibration", "from .keel.toml", "Path to a calibration JSON."],
+        ["calibration", "from .keel.toml", "Path to a calibration JSON built for this repository."],
         ["python-version", "empty", "Set up this Python first. Leave empty to use the Python your workflow already installed your project with."],
       ]} />
 

@@ -5,6 +5,7 @@ import type { RunRow } from "../../lib/types";
 export function DecisionTag({ r }: { r: RunRow }) {
   const wrong = r.decision === "AUTO-MERGE" && (r.labelled_wrong || r.reverted_at);
   if (wrong) return <span className="pill review" style={{ color: "var(--wrong)" }}><span className="dot" style={{ background: "var(--wrong)" }} />INCORRECT</span>;
+  if (r.tier === "reject") return <span className="pill review" style={{ color: "var(--wrong)" }}><span className="dot" style={{ background: "var(--wrong)" }} />LIKELY WRONG</span>;
   return <span className={`pill ${r.decision === "AUTO-MERGE" ? "auto" : "review"}`}><span className="dot" />{r.decision || "NO FIX"}</span>;
 }
 

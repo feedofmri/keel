@@ -6,7 +6,7 @@ export interface MethodRow { alpha: number; risk: number; risk_sd: number; fdr: 
 export interface Results {
   simulated: boolean; datasets: string[]; n_bugs: number; generators: string[];
   evaluation: { alphas: number[]; n_splits: number; delta: number; auroc: number | null; methods: Record<string, MethodRow[]> };
-  slider: { cal: Point[]; test: Point[] };
+  slider: { cal: Point[]; test: Point[]; grid?: number[] };
   models: { models: string; solve_at_k: number; auroc: number | null; merge_rate: number; risk: number; cost_per_auto_merge: number | null }[];
   ablations: { removed: string; merge_rate: number; risk: number; auroc: number | null }[];
 }

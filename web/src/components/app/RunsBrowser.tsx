@@ -6,7 +6,7 @@ import { Empty, Loading } from "./Empty";
 import { RunsList } from "./RunsList";
 
 const VIEWS: [string, string, RunFilter][] = [
-  ["all", "All", {}], ["review", "Needs review", { decision: "review" }], ["auto", "Auto-merged", { decision: "auto" }],
+  ["all", "All", {}], ["review", "Needs review", { decision: "review" }], ["auto", "Auto-merged", { decision: "auto" }], ["likely", "Likely wrong", { decision: "wrong" }],
   ["open", "Open pull requests", { outcome: "open" }], ["wrong", "Incorrect", { outcome: "wrong" }],
 ];
 

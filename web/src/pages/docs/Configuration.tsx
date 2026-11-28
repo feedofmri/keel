@@ -9,7 +9,8 @@ export default function Configuration() {
       <DocHead group="Configure" title="Configuration" lead="Keel reads .keel.toml from the root of your repository. All keys are optional; the setup pull request writes the values selected during setup." />
       <Code lang=".keel.toml">{`[keel]
 alpha = 0.10            # accept at most 10% incorrect automatic merges
-method = "crc"          # "crc" (per bug) or "ltt" (per merge)
+method = "ltt"          # "ltt", "noisy" (corrected by a human audit) or "crc" (legacy)
+beta = 0.10             # reject tier: at most 10% of LIKELY WRONG fixes are correct
 k = 5                   # samples per model
 models = ["muse-spark", "muse-spark-open"]
 attacker = "muse-spark" # writes adversarial tests
@@ -19,9 +20,10 @@ enable_auto_merge = false   # label only; true lets GitHub merge AUTO-MERGE PRs`
       <h2>Decision</h2>
       <RefTable head={["Key", "Default", "Meaning"]} rows={[
         ["alpha", "0.1", "Risk level α, between 0 and 1."],
-        ["method", "\"crc\"", "\"crc\": on average, no more than α of bugs receive an incorrect merge. \"ltt\": no more than α of merges are incorrect, with probability 1 − δ."],
-        ["delta", "0.1", "δ for Learn-then-Test."],
-        ["calibration", "none", "Path to a calibration JSON in the repository. Without one, Keel never auto-merges."],
+        ["method", "\"ltt\"", "\"ltt\": with probability 1 − δ, at most α of merged fixes fail the calibration tests. \"noisy\": at most α are wrong by human judgment, using an audited split. \"crc\" (legacy): on average at most α of all runs end with a wrong merge."],
+        ["delta", "0.1", "The guarantee holds with probability at least 1 − δ. Split between the merge and reject thresholds."],
+        ["beta", "0.1", "Reject tier: at most β of fixes marked LIKELY WRONG are correct."],
+        ["calibration", "none", "Path to a calibration JSON built for this repository. Without one, or with one built elsewhere, Keel never auto-merges."],
         ["enable_auto_merge", "false", "When true, AUTO-MERGE pull requests use GitHub auto-merge (required checks still apply)."],
       ]} />
 

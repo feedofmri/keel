@@ -1,87 +1,88 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { DarkStage } from "../components/DarkStage";
 import { NextLinks, PageIntro, Section } from "../components/Page";
 import { useTitle } from "../hooks/useTitle";
-import { useResults } from "../lib/results";
-import { drawGuarantee } from "../visuals/stages";
 
 export default function Guarantee() {
   useTitle("The Keel Guarantee");
-  const { data } = useResults();
-  const chart = useMemo(() => (data ? drawGuarantee(data) : null), [data]);
   return (
     <>
-      <PageIntro title="The Keel guarantee"
-        lead="You select a risk level α. Keel calibrates its merge threshold so that the rate of incorrect automatic merges remains at or below α." />
+      <PageIntro title="The guarantee"
+        lead="You choose a risk level α: the share of automatically merged fixes you accept being wrong. Keel merges only below a threshold certified for that α. The thesis asks what that certificate is worth when the tests themselves are wrong, and how to repair it." />
 
-      <Section title="Observed error against the bound"
-        lead="Each curve shows the share of bugs that received an incorrect automatic merge at each risk level, averaged over repeated calibration and test splits.">
-        <div className="split">
-          <div>
-            <ul className="bullets">
-              <li><b>Bound</b>: the dashed line y = α. A method that satisfies the guarantee remains at or below it.</li>
-              <li><b>Keel</b>: calibrated with conformal risk control. It remains below the bound.</li>
-              <li><b>Tests pass</b>: merge whenever the visible tests pass. Overfitted patches are merged.</li>
-              <li><b>Self-confidence</b>: merge when the model reports high confidence. Model confidence is poorly calibrated.</li>
-            </ul>
-            {data?.simulated && <p className="callout warn" style={{ marginTop: 24 }}>The chart uses simulated evaluation data until benchmark results are published. <Link to="/results">View results</Link></p>}
-          </div>
-          {chart ? <DarkStage draw={chart} viewBox="0 0 640 360" className="g-stage" /> : <div className="stage dark g-stage" />}
-        </div>
-      </Section>
-
-      <Section tone="tint" title="Two forms of guarantee">
+      <Section title="The problem: certificates are computed against tests"
+        lead="Every distribution-free acceptance guarantee counts a merged patch as wrong only when a test catches it. Benchmark tests miss wrong patches: SWE-ABS reports that about one in five patches that passed SWE-bench Verified fail stronger tests. A gate certified at α on the original tests can therefore let through more than α wrong patches.">
         <div className="cards c2">
           <div className="card-x">
-            <span className="tag">default · method = "crc"</span>
-            <h3>Conformal risk control</h3>
-            <p className="p-small">On average, no more than α of bugs receive an incorrect automatic merge.</p>
-            <div className="formula" style={{ marginTop: 20 }}>λ̂ = max {"{"} λ : (Σ wrongᵢ·1[sᵢ ≤ λ] + 1) / (n + 1) ≤ α {"}"}</div>
-            <dl><dt>Recommended for</dt><dd>Reducing review effort as far as possible while keeping the expected error below α.</dd>
-              <dt>Reference</dt><dd><a href="https://arxiv.org/abs/2208.02814">Angelopoulos et al., Conformal Risk Control (2022)</a></dd></dl>
+            <span className="tag">what plain LTT certifies</span>
+            <h3>Wrong by the tests</h3>
+            <div className="formula" style={{ marginTop: 16 }}>P( FMR<sub>test</sub>(λ̂) ≤ α ) ≥ 1 − δ</div>
+            <p className="p-small" style={{ marginTop: 12 }}>True only for the labels it was calibrated on. Wrong patches that pass the tests are invisible to it.</p>
           </div>
           <div className="card-x">
-            <span className="tag">method = "ltt"</span>
-            <h3>Learn-then-Test</h3>
-            <p className="p-small">With probability at least 1 − δ, no more than α of automatically merged patches are incorrect.</p>
-            <div className="formula" style={{ marginTop: 20 }}>keep λ if P(Bin(kλ, α) ≤ wλ) ≤ δ / |Λ|, then λ̂ = max kept λ</div>
-            <dl><dt>Recommended for</dt><dd>Teams that require a high-confidence bound on merged changes. Fewer patches are merged automatically.</dd>
-              <dt>Reference</dt><dd><a href="https://arxiv.org/abs/2110.01052">Angelopoulos et al., Learn then Test (2021)</a></dd></dl>
+            <span className="tag">what the thesis targets</span>
+            <h3>Wrong in fact</h3>
+            <div className="formula" style={{ marginTop: 16 }}>P( FMR<sub>true</sub>(λ̂) ≤ α ) ≥ 1 − δ₁ − δ₂</div>
+            <p className="p-small" style={{ marginTop: 12 }}>A bound on the share of merged patches that are wrong by human judgment, using test labels plus a small human audit.</p>
           </div>
         </div>
       </Section>
 
-      <Section title="Calibration">
+      <Section tone="tint" title="Why the correction works">
         <div className="split">
+          <div>
+            <p className="p-large">A wrong patch either fails the tests, or passes them while being wrong.</p>
+            <div className="formula" style={{ marginTop: 16 }}>FMR<sub>true</sub>(λ) ≤ P(tests fail | s ≤ λ) + ε(λ)</div>
+            <p className="p-small" style={{ marginTop: 12 }}>ε(λ) is the share of patches below the threshold that pass the tests but are wrong. Correct patches that fail the tests only make the bound looser, so the noise is one-sided and only test misses are counted.</p>
+          </div>
           <ol className="steps-v">
-            <li><b>Collect held-out bugs</b>Real bugs with hidden tests that are not shown to Keel. The shared calibration uses QuixBugs and SWE-bench Lite.</li>
-            <li><b>Run Keel on each bug</b>Record the risk score of the selected patch and whether it passes the hidden tests.</li>
-            <li><b>Compute the threshold</b>Select the largest score threshold whose bound remains at or below α.</li>
-            <li><b>Apply it</b>A new patch is approved for merge only if its score is at or below that threshold.</li>
+            <li><b>U₁ from the calibration split</b>An exact Clopper–Pearson upper bound, at level δ₁, on the share of merged patches the tests reject.</li>
+            <li><b>U₂ from an independent audit</b>An exact bound, at level δ₂, on ε(λ), from randomly chosen patches that people checked against the issue and the developer's fix.</li>
+            <li><b>Fixed-sequence testing</b>On a grid fixed before calibration, accept thresholds from strict to loose while U₁ + U₂ ≤ α, and stop at the first failure.</li>
+            <li><b>Three tiers</b>Score at or below λ̂: merge. Score in the certified reject region: likely wrong. Otherwise: review.</li>
           </ol>
-          <div>
-            <p className="p-large">The calibration is stored with a fingerprint of the models, prompts and scorer that produced it.</p>
-            <p className="p-small">If the models or prompts change, the fingerprint no longer matches and Keel does not merge automatically until the calibration is rebuilt. A calibration can be built from your own history with <code>keel calibrate</code>.</p>
-            <Link className="more" to="/docs/calibration">Calibration docs <span className="arrow">→</span></Link>
+        </div>
+      </Section>
+
+      <Section title="Methods in Keel">
+        <div className="cards c3">
+          <div className="card-x">
+            <span className="tag">default · method = "ltt"</span>
+            <h3>Learn-then-Test</h3>
+            <p className="p-small">With probability at least 1 − δ, at most α of merged patches fail the calibration tests. Fixed-sequence testing on a grid from the fit split.</p>
+            <dl><dt>Reference</dt><dd><a href="https://arxiv.org/abs/2110.01052">Angelopoulos et al., Learn then Test</a></dd></dl>
+          </div>
+          <div className="card-x">
+            <span className="tag">method = "noisy"</span>
+            <h3>LTT corrected by an audit</h3>
+            <p className="p-small">With probability at least 1 − δ, at most α of merged patches are wrong by human judgment. Variant A calibrates on the original tests, variant B on strengthened tests, so the audit has less to catch.</p>
+            <dl><dt>Status</dt><dd>The thesis contribution. The proof is being written and checked.</dd></dl>
+          </div>
+          <div className="card-x">
+            <span className="tag">legacy · method = "crc"</span>
+            <h3>Conformal risk control</h3>
+            <p className="p-small">On average, at most α of all runs end with a wrong patch merged. This does not bound the error among merged patches, which is what a team usually wants.</p>
+            <dl><dt>Reference</dt><dd><a href="https://arxiv.org/abs/2208.02814">Angelopoulos et al., Conformal Risk Control</a></dd></dl>
           </div>
         </div>
       </Section>
 
-      <Section tone="tint" title="Assumptions">
+      <Section tone="tint" title="Assumptions, stated plainly">
         <div className="cards c2">
-          <div className="card-x"><h3>Comparable bugs</h3><p className="p-small">The bound is distribution-free but assumes exchangeability: new bugs and calibration bugs arise from the same kind of process. A calibration built from your own repositories provides the closest match.</p></div>
-          <div className="card-x"><h3>Calibration size</h3><p className="p-small">With n calibration bugs, the smallest risk level that can be certified is 1/(n + 1). Below that level, no threshold can be certified and every patch is sent for review.</p></div>
-          <div className="card-x"><h3>A rate, not a per-change promise</h3><p className="p-small">Conformal risk control bounds the average share of incorrect automatic merges; an individual pull request may still be incorrect. Keel therefore records reverts and allows maintainers to mark incorrect merges.</p></div>
-          <div className="card-x"><h3>Definition of correctness</h3><p className="p-small">A patch is considered correct if it passes hidden tests that were not shown to Keel. The measure does not assess code style or the severity of an error.</p></div>
+          <div className="card-x"><h3>Comparable patches</h3><p className="p-small">Calibration and new patches must be exchangeable: same agent, same models, same kind of repository. A calibration measured on a benchmark does not carry over to your repository, so Keel never uses one to merge there.</p></div>
+          <div className="card-x"><h3>A random, independent audit</h3><p className="p-small">The audited patches are chosen by a hash of the issue identifier, not by score or by disagreement between oracles, and they are kept apart from the calibration split.</p></div>
+          <div className="card-x"><h3>Correct human labels</h3><p className="p-small">The audit is treated as ground truth. Two raters label independently on a share of items, disagreements are adjudicated, agreement is reported as Cohen's κ, and "unsure" counts as wrong.</p></div>
+          <div className="card-x"><h3>A rate, not a promise about one patch</h3><p className="p-small">Certification applies to a threshold over many patches. An individual merged patch can still be wrong, which is why Keel records reverts and lets maintainers mark wrong merges.</p></div>
+          <div className="card-x"><h3>Calibration size</h3><p className="p-small">With zero errors, certifying α = 10% at δ = 10% needs at least 22 merged calibration patches; α = 5% needs 45. Below that, nothing is certified and every fix goes to review.</p></div>
+          <div className="card-x"><h3>Fixed before looking</h3><p className="p-small">The score and the threshold grid are fixed on the fit split before the calibration and audit data are used. A fingerprint of models, prompts and scorer stops a stale calibration from merging.</p></div>
         </div>
       </Section>
 
       <NextLinks links={[
-        { to: "/results", title: "Results", text: "Adjust the risk level and review the results on held-out bugs." },
-        { to: "/how-it-works", title: "How it works", text: "How the risk score is computed." },
-        { to: "/docs/calibration", title: "Calibration docs", text: "Build and maintain a calibration for your repositories." },
+        { to: "/results", title: "Results", text: "Where each research question stands." },
+        { to: "/how-it-works", title: "How it works", text: "The three oracles and the decision." },
+        { to: "/docs/calibration", title: "Calibration docs", text: "Build a calibration for your repository." },
       ]} />
+      <p className="muted" style={{ fontSize: 13, textAlign: "center", margin: "0 0 40px" }}>The noise-corrected guarantee is a thesis result under review. <Link to="/about">About the project</Link></p>
     </>
   );
 }

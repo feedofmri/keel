@@ -50,12 +50,12 @@ export function Terms() {
         <h2>The software</h2>
         <p>Keel's code is released under the MIT license. You can run it yourself, change it, and use it commercially under that license.</p>
         <h2>The hosted service</h2>
-        <p>keel.boraqs.com is a hackathon project offered free of charge, without uptime or support commitments. It may change or stop.</p>
+        <p>keel.boraqs.com is a research prototype built for an undergraduate thesis, offered free of charge, without uptime or support commitments. It may change or stop.</p>
         <h2>Your responsibilities</h2>
         <ul>
           <li>Connect only repositories that you are authorised to manage.</li>
           <li>Use model providers under their own terms, with your own keys.</li>
-          <li>Decide whether to enable auto-merge. Keel's guarantee is statistical: it bounds the rate of incorrect automatic merges, not any single change.</li>
+          <li>Decide whether to enable auto-merge. Keel's guarantee is statistical: it bounds the rate of incorrect automatic merges over many changes, not any single change, and only on a calibration built for your repository.</li>
         </ul>
         <h2>No warranty</h2>
         <p>The software and service are provided “as is”, without warranty of any kind, as stated in the MIT license. Review the <Link to="/guarantee">assumptions behind the guarantee</Link> before relying on it.</p>

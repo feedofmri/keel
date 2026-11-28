@@ -23,6 +23,8 @@ import Evaluation from "./pages/docs/Evaluation";
 import Faq from "./pages/docs/Faq";
 import GitHubAction from "./pages/docs/GitHubAction";
 import Quickstart from "./pages/docs/Quickstart";
+import Reproduce from "./pages/docs/Reproduce";
+import Dataset from "./pages/Dataset";
 import Activity from "./pages/app/Activity";
 import Calibration from "./pages/app/Calibration";
 import Help from "./pages/app/Help";
@@ -39,8 +41,8 @@ import Usage from "./pages/app/Usage";
 
 /*
  * Page map (also in docs/web-pages.md). Every route sits in exactly one layout, and the layout owns the chrome.
- *   Public (SiteHeader + SiteFooter): /, /how-it-works, /guarantee, /models, /compare, /results, /security, /about, /privacy, /terms, 404
- *   Docs   (Public + docs sidebar):   /docs, /docs/concepts, /docs/configuration, /docs/github-action, /docs/calibration, /docs/cli, /docs/evaluation, /docs/faq
+ *   Public (SiteHeader + SiteFooter): /, /how-it-works, /guarantee, /models, /compare, /results, /dataset, /security, /about, /privacy, /terms, 404
+ *   Docs   (Public + docs sidebar):   /docs, /docs/concepts, /docs/configuration, /docs/github-action, /docs/calibration, /docs/cli, /docs/evaluation, /docs/reproduce, /docs/faq
  *   Auth   (SiteHeader):              /login
  *   App    (RequireAuth + top bar + sidebar):
  *     /app                                  Overview
@@ -81,6 +83,7 @@ const router = createBrowserRouter([{
       { path: "/models", element: <Models /> },
       { path: "/compare", element: <Compare /> },
       { path: "/results", element: <Results /> },
+      { path: "/dataset", element: <Dataset /> },
       { path: "/security", element: <Security /> },
       { path: "/about", element: <About /> },
       { path: "/privacy", element: <Privacy /> },
@@ -93,6 +96,7 @@ const router = createBrowserRouter([{
         { path: "calibration", element: <CalibrationDocs /> },
         { path: "cli", element: <Cli /> },
         { path: "evaluation", element: <Evaluation /> },
+        { path: "reproduce", element: <Reproduce /> },
         { path: "faq", element: <Faq /> },
       ] },
       { path: "/results.html", element: <Legacy /> },

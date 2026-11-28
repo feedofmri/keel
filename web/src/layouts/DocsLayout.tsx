@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 export const DOCS = [
   { group: "Getting started", items: [{ to: "/docs", label: "Quickstart" }, { to: "/docs/concepts", label: "Concepts" }] },
   { group: "Configure", items: [{ to: "/docs/configuration", label: "Configuration" }, { to: "/docs/github-action", label: "GitHub Action" }, { to: "/docs/calibration", label: "Calibration" }] },
-  { group: "Reference", items: [{ to: "/docs/cli", label: "CLI" }, { to: "/docs/evaluation", label: "Evaluation" }] },
+  { group: "Reference", items: [{ to: "/docs/cli", label: "CLI" }, { to: "/docs/evaluation", label: "Evaluation" }, { to: "/docs/reproduce", label: "Reproduce the thesis" }] },
   { group: "Help", items: [{ to: "/docs/faq", label: "FAQ" }] },
 ];
 const FLAT = DOCS.flatMap(g => g.items);

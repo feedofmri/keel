@@ -42,7 +42,7 @@ export function HeroSea({ data }: { data: Results | null }) {
         <div><div className="lab">Incorrect merges</div><div className="num">{st ? st.w : "–"}</div></div>
       </div>
       {data && <p className="note">
-        {data.simulated ? "This preview uses simulated evaluation data until benchmark results are published. " : `Held-out bugs from ${data.datasets.join(" + ")}. `}
+        {data.simulated ? "This preview uses simulated data. " : `Illustration from the ${data.datasets.join(" + ")} pilot (CRC, legacy), not a thesis result. `}
         <Link to="/results">Details</Link></p>}
     </>
   );
