@@ -15,7 +15,7 @@ class KeelConfig:
     test_timeout: int = 300
     protected_globs: list[str] = field(default_factory=lambda: list(DEFAULT_PROTECTED))
     alpha: float = 0.1
-    method: str = "crc"           # crc | ltt
+    method: str = "ltt"           # ltt (test labels) | noisy (test labels + human audit) | crc (legacy)
     delta: float = 0.1
     beta: float = 0.1             # reject tier: at most this share of rejected patches may be correct
     k: int = 5
@@ -26,7 +26,8 @@ class KeelConfig:
     explainer: str | None = None  # e.g. "muse-spark"
     calibration: str | None = None
     enable_auto_merge: bool = False
-    labels: dict[str, str] = field(default_factory=lambda: {"AUTO-MERGE": "0e8a16", "NEEDS REVIEW": "fbca04"})
+    labels: dict[str, str] = field(default_factory=lambda: {"AUTO-MERGE": "0e8a16", "NEEDS REVIEW": "fbca04",
+                                                             "LIKELY WRONG": "d73a4a"})
 
     @classmethod
     def load(cls, repo: str | Path) -> "KeelConfig":
@@ -39,10 +40,15 @@ class KeelConfig:
         for k, v in data.items():
             if hasattr(cfg, k):
                 setattr(cfg, k, v)
-        if cfg.method not in ("crc", "ltt"):
-            raise ValueError(f".keel.toml: method must be 'crc' or 'ltt', got {cfg.method!r}")
-        if not 0 < cfg.alpha < 1:
-            raise ValueError(".keel.toml: alpha must be in (0, 1)")
-        if not 0 < cfg.beta < 1:
-            raise ValueError(".keel.toml: beta must be in (0, 1)")
+        cfg.validate()
         return cfg
+
+    def validate(self) -> None:
+        if self.method not in ("ltt", "noisy", "crc"):
+            raise ValueError(f".keel.toml: method must be 'ltt', 'noisy' or 'crc', got {self.method!r}")
+        if not 0 < self.alpha < 1:
+            raise ValueError(".keel.toml: alpha must be in (0, 1)")
+        if not 0 < self.delta < 1:
+            raise ValueError(".keel.toml: delta must be in (0, 1)")
+        if not 0 < self.beta < 1:
+            raise ValueError(".keel.toml: beta must be in (0, 1)")

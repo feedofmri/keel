@@ -32,9 +32,9 @@ class Pipeline:
     def __init__(self, generators: list[GeneratorSpec], attacker: Generator | None = None,
                  triage: Generator | None = None, explainer: Generator | None = None,
                  scorer: Scorer | None = None, calibration: Calibration | None = None,
-                 alpha: float = 0.1, method: str = "crc", delta: float = 0.1, beta: float = 0.1,
+                 alpha: float = 0.1, method: str = "ltt", delta: float = 0.1, beta: float = 0.1,
                  fingerprint: str = "", allow_stale: bool = False, seed: int = 0,
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print, repo: str | None = None):
         self.generators = generators
         self.attacker = attacker
         self.triage = triage
@@ -42,6 +42,7 @@ class Pipeline:
         self.calibration = calibration
         self.scorer = scorer or (calibration.scorer if calibration else Scorer())
         self.alpha, self.method, self.delta, self.beta = alpha, method, delta, beta
+        self.repo = repo  # owner/name when running in a repository; calibrations for other scopes never merge
         self.fingerprint = fingerprint
         self.allow_stale = allow_stale
         self.seed = seed
@@ -188,12 +189,19 @@ class Pipeline:
         cal = self.calibration
         notes: list[str] = []
         tiers = conformal.Tiers(merge=conformal.NEVER, reject=conformal.NO_REJECT)
+        guarantee: str | None = None
         if cal is None:
             notes.append("Keel has no calibration data, so it never auto-merges")
         elif cal.fingerprint and self.fingerprint and cal.fingerprint != self.fingerprint and not self.allow_stale:
             notes.append("calibration was made with different models/prompts; recalibrate before auto-merging")
+        elif not cal.applies_to(self.repo):
+            notes.append("the calibration was measured on other projects, so Keel does not auto-merge here")
+            guarantee = conformal.NO_REPO_CALIBRATION
         else:
-            tiers = cal.tiers(self.alpha, self.beta, self.method, self.delta)
+            try:
+                tiers = cal.tiers(self.alpha, self.beta, self.method, self.delta)
+            except ValueError as e:
+                notes.append(f"cannot certify a threshold: {e}")
             if tiers.merge == conformal.NEVER:
                 notes.append(f"with {cal.n} calibration bugs no threshold certifies α={self.alpha:.0%}")
         thr = tiers.merge
@@ -211,7 +219,14 @@ class Pipeline:
             rs.insert(0, f"Risk score {score:.3f} is within the calibrated threshold {thr:.3f}")
         rs = notes + rs
         n = cal.n if cal else 0
-        guarantee = conformal.guarantee_text(self.method, self.alpha, self.delta, n)
+        if guarantee is None:
+            if cal is not None and tiers.merge == conformal.NEVER:
+                guarantee = conformal.NOT_CERTIFIED.format(alpha=self.alpha)
+            elif self.method == "noisy" and cal is not None:
+                from .conformal_noisy import deploy_guarantee_text
+                guarantee = deploy_guarantee_text(self.alpha, self.delta, n, cal.n_audit, cal.oracle)
+            else:
+                guarantee = conformal.guarantee_text(self.method, self.alpha, self.delta, n)
         if tiers.reject != conformal.NO_REJECT:
             guarantee += (f" Jointly, at most {self.beta:.0%} of patches marked likely-wrong are actually correct.")
         if cal is not None and cal.simulated:
@@ -219,7 +234,9 @@ class Pipeline:
         return Decision(label=label, alpha=self.alpha, method=self.method, threshold=thr, score=score,
                         candidate_id=selected.candidate.candidate_id if selected else None,
                         reasons=rs, guarantee=guarantee, n_calibration=n, tier=tier,
-                        reject_threshold=None if tiers.reject == conformal.NO_REJECT else tiers.reject)
+                        reject_threshold=None if tiers.reject == conformal.NO_REJECT else tiers.reject,
+                        certified=tiers.merge > conformal.NEVER, n_audit=cal.n_audit if cal else 0,
+                        beta=self.beta)
 
     def summary(self, decision: Decision) -> str:
         """Plain-English explanation, written by the explainer model if one is configured."""

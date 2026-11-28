@@ -120,9 +120,10 @@ def cmd_calibrate(a: argparse.Namespace) -> int:
                                       attack=not a.no_attack, triage=bool(a.triage))
     c = Calibration(scorer=scorer, scores=[s["score"] for s in sel], wrong=[s["wrong"] for s in sel],
                     fingerprint=fp, source=",".join(sorted({r["dataset"] for r in recs})),
-                    simulated=any(r.get("simulated") for r in recs), task_ids=[s["task_id"] for s in sel], grid=grid)
+                    simulated=any(r.get("simulated") for r in recs), task_ids=[s["task_id"] for s in sel], grid=grid,
+                    scope=f"repo:{a.repo}" if a.repo else "benchmark")
     c.save(a.out)
-    _log(f"calibration with {c.n} bugs written to {a.out}; at α=10%: CRC threshold {c.threshold(0.1):.4f}, "
+    _log(f"calibration with {c.n} bugs ({c.scope}) written to {a.out}; at α=10%: CRC threshold {c.threshold(0.1):.4f}, "
          f"LTT threshold {c.threshold(0.1, 'ltt'):.4f}")
     return 0
 
@@ -563,5 +564,7 @@ def add_eval_commands(sub) -> None:
     c.add_argument("--no-attack", action="store_true")
     c.add_argument("--triage")
     c.add_argument("--fingerprint", help="override the computed fingerprint")
+    c.add_argument("--repo", help="owner/name of the repository the records come from; without it the calibration "
+                                  "is a benchmark one and never auto-merges in a repository")
     c.add_argument("--features", choices=["auto", "keel", "external"], default="auto")
     c.set_defaults(fn=cmd_calibrate)

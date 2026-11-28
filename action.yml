@@ -1,5 +1,5 @@
 name: "Keel – trustworthy auto-repair"
-description: "Repairs failing tests with Meta Muse models and labels each fix AUTO-MERGE or NEEDS REVIEW using conformal risk control."
+description: "Repairs failing tests and labels each fix AUTO-MERGE or NEEDS REVIEW (plus LIKELY WRONG) using a calibrated false-merge threshold."
 author: "feedofmri"
 branding:
   icon: "anchor"
@@ -19,13 +19,19 @@ inputs:
     description: "Risk level α (e.g. 0.1)."
     default: ""
   method:
-    description: "crc or ltt."
+    description: "ltt (test labels, default), noisy (test labels corrected by a human audit; the calibration must contain an audit split) or crc (legacy)."
+    default: ""
+  delta:
+    description: "Error budget δ (e.g. 0.1): the guarantee holds with probability at least 1 − δ."
+    default: ""
+  beta:
+    description: "Reject tier: at most this share of fixes marked LIKELY WRONG may be correct (e.g. 0.1)."
     default: ""
   k:
     description: "Samples per model."
     default: ""
   calibration:
-    description: "Path (in the repo) to a Keel calibration JSON. Without one Keel never auto-merges."
+    description: "Path (in the repo) to a Keel calibration JSON built for this repository (keel calibrate --repo owner/name). Without one, or with one built on other projects, Keel never auto-merges."
     default: ""
   python-version:
     description: "Set up this Python first. Leave empty (default) to use the Python your workflow already set up, so Keel runs your tests with your installed dependencies."
@@ -50,5 +56,7 @@ runs:
         KEEL_INPUT_ALPHA: ${{ inputs.alpha }}
         KEEL_INPUT_METHOD: ${{ inputs.method }}
         KEEL_INPUT_K: ${{ inputs.k }}
+        KEEL_INPUT_DELTA: ${{ inputs.delta }}
+        KEEL_INPUT_BETA: ${{ inputs.beta }}
         KEEL_INPUT_CALIBRATION: ${{ inputs.calibration }}
       run: keel action

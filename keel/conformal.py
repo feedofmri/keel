@@ -286,4 +286,10 @@ def guarantee_text(method: str, alpha: float, delta: float, n: int) -> str:
         return (f"Conformal risk control on {n} held-out bugs: in expectation, at most {alpha:.0%} of ALL bugs "
                 f"end up with a wrong patch auto-merged (a bound on wrong merges per bug, not per merge).")
     return (f"Learn-then-Test on {n} held-out bugs: with probability at least {1 - delta:.0%}, at most "
-            f"{alpha:.0%} of auto-merged patches are wrong (false-merge rate), judged by the held-out tests.")
+            f"{alpha:.0%} of auto-merged patches are wrong (false-merge rate), judged by the held-out tests. "
+            f"Tests can miss wrong patches, so the true rate can be higher.")
+
+
+NOT_CERTIFIED = "No threshold could be certified at α = {alpha:.0%} with this calibration, so every fix goes to review."
+NO_REPO_CALIBRATION = ("This repository has no calibration of its own. Keel labels fixes but does not merge them, "
+                       "because a guarantee measured on other projects does not carry over.")

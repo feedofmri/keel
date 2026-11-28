@@ -109,6 +109,11 @@ def cmd_action(a: argparse.Namespace) -> int:
         cfg.alpha = float(env("KEEL_INPUT_ALPHA"))
     if env("KEEL_INPUT_METHOD"):
         cfg.method = env("KEEL_INPUT_METHOD")
+    if env("KEEL_INPUT_DELTA"):
+        cfg.delta = float(env("KEEL_INPUT_DELTA"))
+    if env("KEEL_INPUT_BETA"):
+        cfg.beta = float(env("KEEL_INPUT_BETA"))
+    cfg.validate()
     if env("KEEL_INPUT_K"):
         cfg.k = int(env("KEEL_INPUT_K"))
     models = env("KEEL_INPUT_MODELS", "").split(",") if env("KEEL_INPUT_MODELS") else cfg.models
@@ -122,7 +127,7 @@ def cmd_action(a: argparse.Namespace) -> int:
     tmp = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "keel"
     tmp.mkdir(parents=True, exist_ok=True)
     pipe = build_pipeline(cfg, models, attacker, cfg.triage, cfg.explainer, calibration,
-                          cache=str(tmp / "cache"), log=_log)
+                          cache=str(tmp / "cache"), log=_log, repo=repo or None)
     task = BugTask(task_id=f"{repo}@{trig.base_branch}", repo_path=str(ws), test_command=cfg.test_command,
                    protected_globs=cfg.protected_globs, test_timeout=cfg.test_timeout, problem_statement=trig.problem)
     started = datetime.now(timezone.utc)
@@ -158,10 +163,10 @@ def cmd_action(a: argparse.Namespace) -> int:
         _log(f"could not push {branch}: {r.stderr.strip()}")
         return 1
     for name, color in cfg.labels.items():
-        gh.ensure_label(name, color, "Set by Keel (conformal risk control)")
+        gh.ensure_label(name, color, "Set by Keel (calibrated false-merge threshold)")
     title = f"[{label}] Keel fix for {len(report.task.failing_tests)} failing test(s)"
     pr = gh.create_pr(branch, trig.base_branch, title, body)
-    gh.add_labels(pr["number"], [label])
+    gh.add_labels(pr["number"], [label] + (["LIKELY WRONG"] if report.decision.tier == "reject" else []))
     _log(f"opened PR #{pr['number']} labelled {label}")
     if label == AUTO_MERGE and cfg.enable_auto_merge:
         try:

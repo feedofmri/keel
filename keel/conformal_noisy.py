@@ -114,6 +114,13 @@ def plain_threshold(cal_scores: list[float], cal_oracle_wrong: list[bool], alpha
     return best
 
 
+def deploy_guarantee_text(alpha: float, delta: float, n_cal: int, n_audit: int, oracle: str = "orig") -> str:
+    """The sentence shown on a pull request decided with the noise-corrected method."""
+    return (f"Calibrated on {n_cal} patches with {'strengthened' if oracle == 'abs' else 'original'} test labels and "
+            f"{n_audit} human-audited patches. With probability at least {1 - delta:.0%}, at most {alpha:.0%} of "
+            f"auto-merged patches are incorrect by human judgment, if new patches resemble the calibration set.")
+
+
 def guarantee_text(variant: str, alpha: float, delta1: float, delta2: float, n_cal: int, n_audit: int) -> str:
     oracle = {"A": "the held-out tests", "B": "strengthened tests"}.get(variant, "the oracle")
     return (f"Noise-corrected Learn-then-Test (variant {variant}) on {n_cal} calibration bugs and {n_audit} "

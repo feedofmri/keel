@@ -106,6 +106,9 @@ class Decision:
     n_calibration: int = 0
     tier: str = "review"                # merge | review | reject (the PR label stays binary)
     reject_threshold: float | None = None
+    certified: bool = False             # a merge threshold was certified at this alpha
+    n_audit: int = 0                    # human-audited patches behind the guarantee (noisy method)
+    beta: float = 0.0                   # reject-tier level used for this decision
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

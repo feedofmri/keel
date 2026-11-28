@@ -66,6 +66,11 @@ def payload(report: RepairReport, trigger: str, pr_number: int | None, started_a
         "method": d.method,
         "guarantee": d.guarantee[:500],
         "n_calibration": d.n_calibration,
+        "tier": d.tier,
+        "reject_threshold": round(d.reject_threshold, 6) if d.reject_threshold is not None else None,
+        "certified": d.certified,
+        "n_audit": d.n_audit,
+        "beta": d.beta,
         "candidates": [_candidate(e, sel_id) for e in report.evaluations[:50]],
     }
 

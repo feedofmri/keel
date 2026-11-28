@@ -31,8 +31,9 @@ def test_demo_end_to_end(demo_repo, responses):
 
 
 def test_demo_with_calibration_auto_merges(demo_repo, responses):
+    # LTT (the default) tests a grid fixed in advance; it starts where good patches score.
     cal = Calibration(scorer=Scorer(), scores=[0.01] * 40 + [0.9] * 10, wrong=[False] * 40 + [True] * 10,
-                      fingerprint="", simulated=True)
+                      fingerprint="", simulated=True, grid=[0.01, 0.5, 0.9])
     rep = _pipeline(responses, cal).run(BugTask(task_id="demo", repo_path=str(demo_repo)))
     assert rep.decision.label == AUTO_MERGE
     assert "simulated" in rep.decision.guarantee

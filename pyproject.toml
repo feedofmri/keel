@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "keel"
 version = "0.1.0"
-description = "A code-repair agent that knows when it should not be trusted: Meta Muse models propose patches, conformal risk control decides which are safe to auto-merge."
+description = "Certified patch acceptance under imperfect test oracles: calibrated, noise-corrected false-merge bounds for LLM repair agents."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
