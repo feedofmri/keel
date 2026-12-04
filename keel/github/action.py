@@ -94,7 +94,8 @@ def cmd_action(a: argparse.Namespace) -> int:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("GITHUB_TOKEN", "")
     event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")) if os.environ.get("GITHUB_EVENT_PATH") else {}
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    event = json.loads(Path(event_path).read_text(encoding="utf-8")) if event_path else {}
     default_branch = (event.get("repository") or {}).get("default_branch", "main")
     gh = GitHub(token, repo) if token and repo and not a.dry_run else None
 
