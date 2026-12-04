@@ -85,7 +85,7 @@ def parse_event(event_name: str, event: dict, gh: GitHub | None, default_branch:
 def _summary(text: str) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(text + "\n")
 
 
@@ -94,7 +94,7 @@ def cmd_action(a: argparse.Namespace) -> int:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("GITHUB_TOKEN", "")
     event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if os.environ.get("GITHUB_EVENT_PATH") else {}
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")) if os.environ.get("GITHUB_EVENT_PATH") else {}
     default_branch = (event.get("repository") or {}).get("default_branch", "main")
     gh = GitHub(token, repo) if token and repo and not a.dry_run else None
 
@@ -127,7 +127,7 @@ def cmd_action(a: argparse.Namespace) -> int:
     report = pipe.run(task)
     body = pr_body(report, pipe.summary(report.decision))
     _summary(body)
-    (tmp / "report.json").write_text(json.dumps(report.to_dict(), indent=1, default=str))
+    (tmp / "report.json").write_text(json.dumps(report.to_dict(), indent=1, default=str), encoding="utf-8")
 
     sel = report.selected
     if sel is None or not sel.applied or sel.gate_failures:

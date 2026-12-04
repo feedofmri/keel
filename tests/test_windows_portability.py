@@ -8,6 +8,7 @@ import pytest
 
 from keel.cli import _utf8_output
 from keel.edits import Edit, apply_edits
+from keel.github.action import _summary
 from keel.sandbox import Workspace
 from keel.testing import quote_arg, run_tests
 from keel.types import DEFAULT_TEST_COMMAND
@@ -65,3 +66,10 @@ def test_cli_output_survives_a_legacy_code_page(monkeypatch):
     _utf8_output()
     print(NON_ASCII, flush=True)
     assert raw.getvalue().decode("utf-8").strip() == NON_ASCII
+
+
+def test_job_summary_is_written_as_utf8(tmp_path, monkeypatch):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    _summary(NON_ASCII)
+    assert summary.read_text(encoding="utf-8").strip() == NON_ASCII
