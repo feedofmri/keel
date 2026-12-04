@@ -50,7 +50,7 @@ auto-merged or why it needs human review. Be concrete; do not invent facts not i
 
 def _read(root: Path, rel: str) -> list[str]:
     try:
-        return (root / rel).read_text(errors="replace").splitlines()
+        return (root / rel).read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return []
 

@@ -151,7 +151,7 @@ class OpenAICompatGenerator:
             body = self._body(messages, temperature, seed + i, max_tokens, self.profile.logprobs)
             cp = self._cache_path(body)
             if cp and cp.exists():
-                data = json.loads(cp.read_text())
+                data = json.loads(cp.read_text(encoding="utf-8"))
                 c = self._parse(data["response"], data.get("latency", 0.0))
                 c.cached = True
                 out.append(c)
@@ -165,6 +165,6 @@ class OpenAICompatGenerator:
             latency = time.time() - t0
             if cp:
                 cp.parent.mkdir(parents=True, exist_ok=True)
-                cp.write_text(json.dumps({"response": data, "latency": latency}))
+                cp.write_text(json.dumps({"response": data, "latency": latency}), encoding="utf-8")
             out.append(self._parse(data, latency))
         return out

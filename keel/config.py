@@ -33,7 +33,7 @@ class KeelConfig:
         cfg = cls()
         if not path.exists():
             return cfg
-        data = tomllib.loads(path.read_text())
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
         data = data.get("keel", data)
         for k, v in data.items():
             if hasattr(cfg, k):

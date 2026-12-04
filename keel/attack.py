@@ -30,7 +30,7 @@ class AttackSuite:
     def install(self, root: Path) -> None:
         target = root / self.relpath
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(self.source)
+        target.write_text(self.source, encoding="utf-8")
 
 
 def extract_tests(text: str) -> str | None:

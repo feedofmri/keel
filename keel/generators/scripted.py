@@ -23,7 +23,7 @@ class ScriptedGenerator:
 
     @classmethod
     def from_file(cls, name: str, path: str | Path, key: str | None = None) -> "ScriptedGenerator":
-        return cls(name, json.loads(Path(path).read_text()), key=key)
+        return cls(name, json.loads(Path(path).read_text(encoding="utf-8")), key=key)
 
     def _items(self) -> list:
         if isinstance(self._all, list):

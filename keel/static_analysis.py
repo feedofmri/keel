@@ -31,7 +31,7 @@ def analyze_files(root: Path, paths: list[str]) -> tuple[int, int]:
         f = root / p
         if not p.endswith(".py") or not f.exists():
             continue
-        src = f.read_text(errors="replace")
+        src = f.read_text(encoding="utf-8", errors="replace")
         try:
             ast.parse(src)
         except SyntaxError:
