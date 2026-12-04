@@ -109,6 +109,9 @@ class Pipeline:
                 for i, c in enumerate(comps):
                     diff, err = ("", c.error) if c.error else self._materialise(task, ws, c.text)
                     cid = f"{spec.generator.name}-{i}"
+                    if not c.error and not c.text.strip():
+                        err = f"empty reply ({c.describe()})"
+                        self.log(f"generate: {cid}: {err}")
                     cands.append(Candidate(
                         candidate_id=cid, generator=spec.generator.name, sample_index=i, diff=diff,
                         self_confidence=parse_confidence(c.text), raw_response=c.text,

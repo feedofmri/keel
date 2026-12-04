@@ -33,7 +33,7 @@ class ScriptedGenerator:
         return self._all.get("responses", [])
 
     def complete(self, messages: list[Message], n: int = 1, temperature: float = 0.8,
-                 seed: int = 0, max_tokens: int = 4096) -> list[Completion]:
+                 seed: int = 0, max_tokens: int = 4096, reasoning_effort: str = "") -> list[Completion]:
         items = self._items()
         out = []
         for _ in range(n):
@@ -50,5 +50,6 @@ class ScriptedGenerator:
                                       mean_logprob=item.get("mean_logprob"),
                                       min_logprob=item.get("min_logprob"),
                                       reasoning_tokens=item.get("reasoning_tokens", 0),
-                                      cost_usd=item.get("cost_usd", 0.0)))
+                                      cost_usd=item.get("cost_usd", 0.0),
+                                      finish_reason=item.get("finish_reason", "")))
         return out
