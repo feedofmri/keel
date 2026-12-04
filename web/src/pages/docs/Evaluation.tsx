@@ -20,7 +20,7 @@ export default function Evaluation() {
 keel eval swebench  --n 100 --stage all
 keel eval analyze   results/quixbugs/records.jsonl --out web/public/data/results.json`}</Code>
       <p>Both benchmarks also run from the repository's Actions tab: <em>Benchmark – QuixBugs</em> and <em>Benchmark – SWE-bench Lite</em>. They commit the results, and the <Link to="/results">Results</Link> page updates.</p>
-      <p className="callout warn">Until those runs finish, the Results page shows simulated data and says so.</p>
+      <p className="callout">The published results cover QuixBugs (40 programs, Muse Spark only). SWE-bench Lite and Muse Spark Open have not been run.</p>
     </div>
   );
 }

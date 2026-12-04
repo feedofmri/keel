@@ -14,7 +14,7 @@ export default function Quickstart() {
         <li><strong>Sign in</strong> at <Link to="/login">keel.boraqs.com</Link> with GitHub and install the Keel GitHub App on the repositories you choose.</li>
         <li><strong>Set up a repository.</strong> Keel detects the language, install command and CI workflow. Review and correct these values as needed.</li>
         <li><strong>Select models and add keys.</strong> Select Muse Spark and Muse Spark Open and enter the API keys. They are stored as encrypted repository secrets.</li>
-        <li><strong>Set the risk level α</strong>, the form of guarantee (per bug or per merge), and whether AUTO-MERGE pull requests are labelled only or merged automatically.</li>
+        <li><strong>Set the risk level α</strong> and whether AUTO-MERGE pull requests are labelled only or merged automatically.</li>
         <li><strong>Merge the setup pull request.</strong> It adds <code>.github/workflows/keel.yml</code> and <code>.keel.toml</code>. Keel is then active on the repository.</li>
       </ol>
       <p>When CI next fails, Keel opens a pull request labelled AUTO-MERGE or NEEDS REVIEW, and the run is recorded in the application.</p>

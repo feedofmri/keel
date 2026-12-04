@@ -107,7 +107,7 @@ d("platform end to end (fake GitHub)", () => {
   });
 
   it("opens the setup pull request with the workflow, policy and encrypted secrets", async () => {
-    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark", "muse-spark-open"],
+    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, autoMerge: false, models: ["muse-spark", "muse-spark-open"],
       ciWorkflow: "CI", installCommand: "pip install -e . pytest", secrets: { KEEL_MUSE_SPARK_API_KEY: "sk-real-key", KEEL_GLIMMER_API_KEY: "not-selected" } });
     expect(r.statusCode, r.body).toBe(200);
     // The pull request delivers the published shared calibration, when the benchmark has produced one.
@@ -215,7 +215,7 @@ d("platform end to end (fake GitHub)", () => {
     expect(row!.enc_value.toString("latin1")).not.toContain("sk-saved");
 
     // setup with the key left blank uses the saved one; a value typed for this repository wins
-    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark"],
+    const r = await req("POST", "/api/repos/acme/shop/setup", { alpha: 0.1, autoMerge: false, models: ["muse-spark"],
       ciWorkflow: "CI", installCommand: "pip install -e .", secrets: { KEEL_MUSE_SPARK_MODEL: "muse-spark-1.1" } });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json().fromAccount).toEqual(["KEEL_MUSE_SPARK_API_KEY"]);
@@ -240,8 +240,8 @@ describe("shared calibration delivery", () => {
     writeFileSync(join(dir, "sim.json"), JSON.stringify({ simulated: true, scores: [0.1], wrong: [false], fingerprint: "abc", source: "simulated" }));
     writeFileSync(join(dir, "real.json"), JSON.stringify({ simulated: false, scores: [0.1, 0.2], wrong: [false, true], fingerprint: "abc", source: "quixbugs" }));
     expect(sharedCalibration(join(dir, "sim.json"))).toBeNull();
-    expect(sharedCalibration(join(dir, "real.json"))).toMatchObject({ n: 2, source: "quixbugs", fingerprint: "abc" });
-    const toml = renderKeelToml({ alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark"], ciWorkflow: "CI", installCommand: "pip install .", testCommand: "pytest", calibration: ".keel/calibration.json" });
+    expect(sharedCalibration(join(dir, "real.json"))).toMatchObject({ n: 2, source: "quixbugs", fingerprint: "abc", points: [[0.1, 0], [0.2, 1]] });
+    const toml = renderKeelToml({ alpha: 0.1, autoMerge: false, models: ["muse-spark"], ciWorkflow: "CI", installCommand: "pip install .", testCommand: "pytest", calibration: ".keel/calibration.json" });
     expect(toml).toContain('calibration = ".keel/calibration.json"');
   });
 });

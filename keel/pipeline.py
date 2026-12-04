@@ -32,7 +32,7 @@ class Pipeline:
     def __init__(self, generators: list[GeneratorSpec], attacker: Generator | None = None,
                  triage: Generator | None = None, explainer: Generator | None = None,
                  scorer: Scorer | None = None, calibration: Calibration | None = None,
-                 alpha: float = 0.1, method: str = "crc", delta: float = 0.1,
+                 alpha: float = 0.1, delta: float = 0.1,
                  fingerprint: str = "", allow_stale: bool = False, seed: int = 0,
                  log: Callable[[str], None] = print):
         self.generators = generators
@@ -41,7 +41,7 @@ class Pipeline:
         self.explainer = explainer
         self.calibration = calibration
         self.scorer = scorer or (calibration.scorer if calibration else Scorer())
-        self.alpha, self.method, self.delta = alpha, method, delta
+        self.alpha, self.delta = alpha, delta
         self.fingerprint = fingerprint
         self.allow_stale = allow_stale
         self.seed = seed
@@ -109,6 +109,9 @@ class Pipeline:
                 for i, c in enumerate(comps):
                     diff, err = ("", c.error) if c.error else self._materialise(task, ws, c.text)
                     cid = f"{spec.generator.name}-{i}"
+                    if not c.error and not c.text.strip():
+                        err = f"empty reply ({c.describe()})"
+                        self.log(f"generate: {cid}: {err}")
                     cands.append(Candidate(
                         candidate_id=cid, generator=spec.generator.name, sample_index=i, diff=diff,
                         self_confidence=parse_confidence(c.text), raw_response=c.text,
@@ -194,7 +197,7 @@ class Pipeline:
             thr = conformal.NEVER
             notes.append("calibration was made with different models/prompts; recalibrate before auto-merging")
         else:
-            thr = cal.threshold(self.alpha, self.method, self.delta)
+            thr = cal.threshold(self.alpha, self.delta)
             if thr == conformal.NEVER:
                 notes.append(f"with {cal.n} calibration bugs no threshold certifies α={self.alpha:.0%}")
         score = selected.score if selected else 1.0
@@ -206,10 +209,10 @@ class Pipeline:
             rs.insert(0, f"Risk score {score:.3f} is within the calibrated threshold {thr:.3f}")
         rs = notes + rs
         n = cal.n if cal else 0
-        guarantee = conformal.guarantee_text(self.method, self.alpha, self.delta, n)
+        guarantee = conformal.guarantee_text(self.alpha, self.delta, n)
         if cal is not None and cal.simulated:
             guarantee += " (DEMO: calibrated on simulated data, not a real guarantee)"
-        return Decision(label=label, alpha=self.alpha, method=self.method, threshold=thr, score=score,
+        return Decision(label=label, alpha=self.alpha, method="ltt", threshold=thr, score=score,
                         candidate_id=selected.candidate.candidate_id if selected else None,
                         reasons=rs, guarantee=guarantee, n_calibration=n)
 
@@ -224,7 +227,7 @@ class Pipeline:
     def run(self, task: BugTask) -> RepairReport:
         self.prepare(task)
         if not task.failing_tests:
-            decision = Decision(label=NEEDS_REVIEW, alpha=self.alpha, method=self.method,
+            decision = Decision(label=NEEDS_REVIEW, alpha=self.alpha, method="ltt",
                                 threshold=conformal.NEVER, score=1.0, candidate_id=None,
                                 reasons=["no failing tests found; nothing to repair"], guarantee="")
             return RepairReport(task=task, evaluations=[], selected=None, decision=decision)

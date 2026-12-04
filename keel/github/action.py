@@ -85,7 +85,7 @@ def parse_event(event_name: str, event: dict, gh: GitHub | None, default_branch:
 def _summary(text: str) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(text + "\n")
 
 
@@ -94,7 +94,8 @@ def cmd_action(a: argparse.Namespace) -> int:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("GITHUB_TOKEN", "")
     event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if os.environ.get("GITHUB_EVENT_PATH") else {}
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    event = json.loads(Path(event_path).read_text(encoding="utf-8")) if event_path else {}
     default_branch = (event.get("repository") or {}).get("default_branch", "main")
     gh = GitHub(token, repo) if token and repo and not a.dry_run else None
 
@@ -107,8 +108,6 @@ def cmd_action(a: argparse.Namespace) -> int:
     env = os.environ.get
     if env("KEEL_INPUT_ALPHA"):
         cfg.alpha = float(env("KEEL_INPUT_ALPHA"))
-    if env("KEEL_INPUT_METHOD"):
-        cfg.method = env("KEEL_INPUT_METHOD")
     if env("KEEL_INPUT_K"):
         cfg.k = int(env("KEEL_INPUT_K"))
     models = env("KEEL_INPUT_MODELS", "").split(",") if env("KEEL_INPUT_MODELS") else cfg.models
@@ -129,7 +128,7 @@ def cmd_action(a: argparse.Namespace) -> int:
     report = pipe.run(task)
     body = pr_body(report, pipe.summary(report.decision))
     _summary(body)
-    (tmp / "report.json").write_text(json.dumps(report.to_dict(), indent=1, default=str))
+    (tmp / "report.json").write_text(json.dumps(report.to_dict(), indent=1, default=str), encoding="utf-8")
 
     sel = report.selected
     if sel is None or not sel.applied or sel.gate_failures:
@@ -158,7 +157,7 @@ def cmd_action(a: argparse.Namespace) -> int:
         _log(f"could not push {branch}: {r.stderr.strip()}")
         return 1
     for name, color in cfg.labels.items():
-        gh.ensure_label(name, color, "Set by Keel (conformal risk control)")
+        gh.ensure_label(name, color, "Set by Keel (Learn-then-Test)")
     title = f"[{label}] Keel fix for {len(report.task.failing_tests)} failing test(s)"
     pr = gh.create_pr(branch, trig.base_branch, title, body)
     gh.add_labels(pr["number"], [label])

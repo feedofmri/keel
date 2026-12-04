@@ -49,7 +49,7 @@ Nothing below does that end to end.
 | Raw solve rate on hard repo-level bugs | Copilot, Devin, OpenHands (bigger agent loops, tool use) | Keel's guarantee doesn't depend on the generator. Plugging in a stronger agent raises the auto-merge rate without touching the bound. We report solve@k honestly per Meta model |
 | Root-cause analysis from production telemetry | Sentry Seer | Out of scope. Keel starts from failing tests |
 | Zero-config polish inside GitHub's UI | Copilot | A one-file Action; labels and explanations show up natively on PRs |
-| Calibration needs labelled data | everyone avoids the question | We ship a QuixBugs + SWE-bench calibration and a fingerprint guard. The dashboard shows how the bound tightens with *n*, and the CRC feasibility bound explains when Keel must abstain |
+| Calibration needs labelled data | everyone avoids the question | We ship a QuixBugs calibration and a fingerprint guard. The dashboard shows how the bound tightens with *n*, and the CRC feasibility bound explains when Keel must abstain |
 
 ## The one-line pitch versus the field
 > Copilot, Devin and OpenHands write the patch and hand it to you. Keel tells you which patches you

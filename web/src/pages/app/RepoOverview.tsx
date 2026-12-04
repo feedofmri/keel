@@ -50,7 +50,7 @@ export default function RepoOverview() {
         </>}>
         <div style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <StatusPill status={r.status} />
-          <span className="muted" style={{ fontSize: 13 }}>α {Math.round(r.alpha * 100)}% · {r.method.toUpperCase()} · {r.autoMerge ? "auto-merge" : "label only"} · {r.models.join(" + ")}</span>
+          <span className="muted" style={{ fontSize: 13 }}>α {Math.round(r.alpha * 100)}% · {r.autoMerge ? "auto-merge" : "label only"} · {r.models.join(" + ")}</span>
           {r.status === "active" && <span className="live">live</span>}
         </div>
       </PageHead>

@@ -188,8 +188,8 @@ d("platform app (needs TEST_DATABASE_URL)", () => {
     });
 
     it("saves defaults, lists sessions without leaking ids, and deletes the account on confirmation", async () => {
-      expect((await as("/api/settings", "PUT", { defaults: { alpha: 0.05, method: "ltt", autoMerge: true, models: ["muse-spark"] } })).statusCode).toBe(200);
-      expect((await as("/api/settings")).json().defaults).toEqual({ alpha: 0.05, method: "ltt", autoMerge: true, models: ["muse-spark"] });
+      expect((await as("/api/settings", "PUT", { defaults: { alpha: 0.05, autoMerge: true, models: ["muse-spark"] } })).statusCode).toBe(200);
+      expect((await as("/api/settings")).json().defaults).toEqual({ alpha: 0.05, autoMerge: true, models: ["muse-spark"] });
       expect((await as("/api/settings", "PUT", { defaults: { alpha: 2 } })).statusCode).toBe(400);
       const acct = (await as("/api/account")).json();
       expect(acct.sessions[0].current).toBe(true); expect(acct.sessions[0].id).toHaveLength(10);

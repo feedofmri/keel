@@ -61,26 +61,37 @@ def _safe_path(root: Path, rel: str) -> Path:
     return target
 
 
+def _read(path: Path) -> tuple[str, str]:
+    """File text with LF line endings, plus the ending the file uses on disk."""
+    raw = path.read_bytes()
+    eol = "\r\n" if b"\r\n" in raw else "\n"
+    return raw.decode("utf-8").replace("\r\n", "\n"), eol
+
+
+def _write(path: Path, text: str, eol: str) -> None:
+    path.write_bytes(text.replace("\r\n", "\n").replace("\n", eol).encode("utf-8"))
+
+
 def apply_edits(root: Path, edits: list[Edit]) -> None:
     for e in edits:
         target = _safe_path(root, e.path)
         if not e.search.strip():
             # Empty SEARCH means create (or append to) a file.
             target.parent.mkdir(parents=True, exist_ok=True)
-            prev = target.read_text() if target.exists() else ""
+            prev, eol = _read(target) if target.exists() else ("", "\n")
             text = e.replace if e.replace.endswith("\n") else e.replace + "\n"
-            target.write_text(prev + text)
+            _write(target, prev + text, eol)
             continue
         if not target.exists():
             raise EditError(f"file not found: {e.path}")
-        src = target.read_text()
+        src, eol = _read(target)
         if e.search in src:
-            target.write_text(src.replace(e.search, e.replace, 1))
+            _write(target, src.replace(e.search, e.replace, 1), eol)
             continue
         fixed = _fuzzy_replace(src, e.search, e.replace)
         if fixed is None:
             raise EditError(f"SEARCH block not found in {e.path}")
-        target.write_text(fixed)
+        _write(target, fixed, eol)
 
 
 def _fuzzy_replace(src: str, search: str, replace: str) -> str | None:

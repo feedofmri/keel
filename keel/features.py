@@ -125,4 +125,5 @@ def compute_features(task: BugTask, evals: list[CandidateEvaluation]) -> None:
             # don't present the neutral defaults above as findings.
             "n_attack_tests": float(len(useful_tests)) if e.applied else 0.0,
             "n_cross_model": float(len(cross)) if (e.applied and others) else 0.0,
+            "has_self_confidence": 1.0 if c.self_confidence is not None else 0.0,
         }

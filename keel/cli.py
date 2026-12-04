@@ -55,7 +55,7 @@ def build_pipeline(cfg: KeelConfig, models: list[str], attacker: str | None, tri
     cal = Calibration.load(calibration) if calibration else None
     return Pipeline(gens, attacker=_gen(attacker, cache), triage=_gen(triage, cache),
                     explainer=_gen(explainer, cache), calibration=cal, alpha=cfg.alpha,
-                    method=cfg.method, delta=cfg.delta, fingerprint=fp, allow_stale=allow_stale, log=log)
+                    delta=cfg.delta, fingerprint=fp, allow_stale=allow_stale, log=log)
 
 
 def cmd_repair(a: argparse.Namespace) -> int:
@@ -63,8 +63,6 @@ def cmd_repair(a: argparse.Namespace) -> int:
     cfg = KeelConfig.load(repo)
     if a.alpha is not None:
         cfg.alpha = a.alpha
-    if a.method:
-        cfg.method = a.method
     if a.k:
         cfg.k = a.k
     models = a.models.split(",") if a.models else cfg.models
@@ -78,13 +76,13 @@ def cmd_repair(a: argparse.Namespace) -> int:
     task = BugTask(task_id=a.task_id or repo.name, repo_path=str(repo),
                    failing_tests=a.failing or [], test_command=cfg.test_command,
                    protected_globs=cfg.protected_globs, test_timeout=cfg.test_timeout,
-                   problem_statement=Path(a.issue).read_text() if a.issue else "")
+                   problem_statement=Path(a.issue).read_text(encoding="utf-8") if a.issue else "")
     report = pipe.run(task)
     body = pr_body(report, pipe.summary(report.decision))
     if a.json:
-        Path(a.json).write_text(json.dumps(report.to_dict(), indent=1))
+        Path(a.json).write_text(json.dumps(report.to_dict(), indent=1), encoding="utf-8")
     if a.body:
-        Path(a.body).write_text(body)
+        Path(a.body).write_text(body, encoding="utf-8")
     if a.apply and report.selected and report.selected.applied:
         from .sandbox import git
         r = git(repo, "apply", "-", check=False, input=report.selected.candidate.diff)
@@ -138,7 +136,15 @@ def cmd_doctor(a: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _utf8_output() -> None:
+    """Redirected output on Windows defaults to a legacy code page that cannot encode the PR body."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_output()
     ap = argparse.ArgumentParser(prog="keel", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -153,7 +159,6 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--explainer")
     r.add_argument("--calibration", help="calibration JSON")
     r.add_argument("--alpha", type=float)
-    r.add_argument("--method", choices=["crc", "ltt"])
     r.add_argument("--k", type=int)
     r.add_argument("--task-id")
     r.add_argument("--cache", default=os.environ.get("KEEL_CACHE", ".keel-cache"))

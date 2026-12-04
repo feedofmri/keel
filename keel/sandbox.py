@@ -19,8 +19,11 @@ _GIT_ENV = {"GIT_AUTHOR_NAME": "keel", "GIT_AUTHOR_EMAIL": "keel@localhost",
 
 def git(cwd: Path, *args: str, check: bool = True, input: str | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ, **_GIT_ENV)
-    return subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True, text=True,
-                          input=input, env=env)
+    # Bytes in and out: text mode rewrites line endings, which corrupts patches.
+    r = subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True,
+                       input=None if input is None else input.encode("utf-8"), env=env)
+    r.stdout, r.stderr = r.stdout.decode("utf-8"), r.stderr.decode("utf-8", errors="replace")
+    return r
 
 
 class Workspace:
@@ -38,7 +41,7 @@ class Workspace:
         git(self.root, "init", "-q")
         (self.root / ".git" / "info").mkdir(parents=True, exist_ok=True)
         (self.root / ".git" / "info" / "exclude").write_text(
-            "__pycache__/\n*.pyc\n.pytest_cache/\n.keel-junit.xml\n")
+            "__pycache__/\n*.pyc\n.pytest_cache/\n.keel-junit.xml\n", encoding="utf-8")
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "--allow-empty", "--no-verify", "-m", "base")
 

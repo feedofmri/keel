@@ -29,7 +29,7 @@ export async function openSetupPR(octo: Octo, owner: string, repo: string, baseB
   return { number: pr.number, url: pr.html_url };
 }
 
-export function setupPRBody(appUrl: string, alpha: number, method: string, autoMerge: boolean, calibration: { n: number; source: string } | null = null): string {
+export function setupPRBody(appUrl: string, alpha: number, autoMerge: boolean, calibration: { n: number; source: string } | null = null): string {
   return `This pull request adds **Keel** to the repository.
 
 When CI fails (or someone with write access comments \`/keel fix\`), Keel:
@@ -37,7 +37,7 @@ When CI fails (or someone with write access comments \`/keel fix\`), Keel:
 2. attacks them with new tests written by Muse Spark,
 3. scores every patch and opens a pull request labelled **AUTO-MERGE** or **NEEDS REVIEW**.
 
-**Policy:** risk level α = ${Math.round(alpha * 100)}% (${method.toUpperCase()}), ${autoMerge ? "AUTO-MERGE PRs are merged automatically" : "labels only, nothing is merged automatically"}.
+**Policy:** risk level α = ${Math.round(alpha * 100)}% (Learn-then-Test), ${autoMerge ? "AUTO-MERGE PRs are merged automatically" : "labels only, nothing is merged automatically"}.
 
 Files added:
 - \`.github/workflows/keel.yml\`: runs Keel on your own GitHub runners

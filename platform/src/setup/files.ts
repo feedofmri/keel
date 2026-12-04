@@ -2,7 +2,6 @@
 
 export interface RepoSettings {
   alpha: number;
-  method: "crc" | "ltt";
   autoMerge: boolean;
   models: string[];
   ciWorkflow: string | null;
@@ -30,7 +29,7 @@ export function renderWorkflow(s: RepoSettings, actionRef: string, platformUrl: 
   ].filter(Boolean).join("\n");
   const env = secretNamesFor(s.models).map(n => `          ${n}: \${{ secrets.${n} }}`).join("\n");
   return `# Added by Keel (${platformUrl}). Keel repairs failing tests and labels each fix
-# AUTO-MERGE or NEEDS REVIEW using conformal risk control. Settings live in .keel.toml.
+# AUTO-MERGE or NEEDS REVIEW using Learn-then-Test. Settings live in .keel.toml.
 name: Keel
 on:
 ${triggers}
@@ -66,8 +65,7 @@ ${env}
 export function renderKeelToml(s: RepoSettings): string {
   return `# Keel configuration (managed from ${"the Keel dashboard"}; edits here are fine too).
 [keel]
-alpha = ${s.alpha.toFixed(2)}          # accept at most this risk of wrong auto-merges
-method = "${s.method}"          # "crc" per bug, "ltt" per merge
+alpha = ${s.alpha.toFixed(2)}          # at most this share of auto-merged patches may be wrong
 models = [${s.models.map(m => `"${m}"`).join(", ")}]
 attacker = "${s.models.includes("muse-spark") ? "muse-spark" : s.models[0]}"
 test_command = ${JSON.stringify(s.testCommand)}

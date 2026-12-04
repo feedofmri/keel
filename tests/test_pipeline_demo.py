@@ -1,4 +1,5 @@
 from keel.calibration import Calibration
+from keel.config import KeelConfig
 from keel.generators import ScriptedGenerator
 from keel.pipeline import GeneratorSpec, Pipeline
 from keel.report import pr_body
@@ -31,12 +32,19 @@ def test_demo_end_to_end(demo_repo, responses):
 
 
 def test_demo_with_calibration_auto_merges(demo_repo, responses):
-    cal = Calibration(scorer=Scorer(), scores=[0.01] * 40 + [0.9] * 10, wrong=[False] * 40 + [True] * 10,
+    cal = Calibration(scorer=Scorer(), scores=[0.01] * 60 + [0.9] * 10, wrong=[False] * 60 + [True] * 10,
                       fingerprint="", simulated=True)
     rep = _pipeline(responses, cal).run(BugTask(task_id="demo", repo_path=str(demo_repo)))
     assert rep.decision.label == AUTO_MERGE
     assert "simulated" in rep.decision.guarantee
     assert rep.selected.candidate.generator in ("muse-spark", "muse-spark-open")
+
+
+def test_repository_still_set_to_crc_keeps_running(tmp_path, capsys):
+    """Live repositories run `keel@stable`, and older setups wrote `method = "crc"` to .keel.toml."""
+    (tmp_path / ".keel.toml").write_text('[keel]\nmethod = "crc"\nalpha = 0.2\n', encoding="utf-8")
+    assert KeelConfig.load(tmp_path).alpha == 0.2
+    assert "using Learn-then-Test" in capsys.readouterr().err
 
 
 def test_stale_calibration_blocks(demo_repo, responses):

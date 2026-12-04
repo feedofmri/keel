@@ -43,6 +43,19 @@ PRIOR_SCALE = {
 }
 
 
+def _unmeasured(feats: dict[str, float]) -> list[str]:
+    names = []
+    if feats.get("n_attack_tests", 1) == 0:
+        names += ["attack_survival", "attack_minority"]   # no adversarial tests ran
+    if feats.get("n_cross_model", 1) == 0:
+        names.append("cross_model_agreement")             # only one model produced candidates
+    if feats.get("has_logprob", 1) == 0:
+        names += ["mean_logprob", "min_logprob"]          # the endpoint returned no log-probabilities
+    if feats.get("has_self_confidence", 1) == 0:
+        names.append("self_confidence")                   # the model did not state one
+    return names
+
+
 @dataclass
 class Scorer:
     feature_names: list[str] = field(default_factory=lambda: list(FEATURE_NAMES))
@@ -53,9 +66,24 @@ class Scorer:
     version: str = SCORER_VERSION
     fitted: bool = False
 
+    @classmethod
+    def prior(cls, features: list[str] | None = None) -> "Scorer":
+        """The hand-set weights, restricted to `features`. Used whenever there is nothing to fit from."""
+        names = list(features or FEATURE_NAMES)
+        scale = [PRIOR_SCALE.get(f, (0.0, 1.0)) for f in names]
+        return cls(feature_names=names, weights=[PRIOR_WEIGHTS.get(f, 0.0) for f in names],
+                   means=[m for m, _ in scale], stds=[s for _, s in scale])
+
     def _z(self, feats: dict[str, float]) -> np.ndarray:
         x = np.array([feats.get(f, 0.0) for f in self.feature_names], dtype=float)
-        return (x - np.array(self.means)) / np.array(self.stds)
+        z = (x - np.array(self.means)) / np.array(self.stds)
+        if not self.fitted:
+            # A signal that was never measured holds a placeholder value. The hand-set weights must not
+            # read it as evidence (a missing log-probability of 0 would look like complete confidence).
+            for name in _unmeasured(feats):
+                if name in self.feature_names:
+                    z[self.feature_names.index(name)] = 0.0
+        return z
 
     def prob_correct(self, feats: dict[str, float]) -> float:
         z = float(np.dot(self._z(feats), self.weights) + self.bias)
@@ -103,8 +131,8 @@ class Scorer:
         return cls(**d)
 
     def save(self, path: str | Path) -> None:
-        Path(path).write_text(json.dumps(self.to_dict(), indent=2))
+        Path(path).write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> "Scorer":
-        return cls.from_dict(json.loads(Path(path).read_text()))
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))

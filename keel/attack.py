@@ -16,6 +16,10 @@ from .context import attack_messages, test_files_for
 from .generators import Generator
 from .types import BugTask
 
+# Reasoning models spend hidden reasoning tokens out of the same limit as the visible reply.
+ATTACK_MAX_TOKENS = 16384
+RETRY_EFFORT = "low"
+
 # A reply cut off by the token limit can lose its closing fence, so the end of the text also closes a block.
 _PY_FENCE = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)(?:```|\Z)", re.DOTALL)
 
@@ -30,7 +34,7 @@ class AttackSuite:
     def install(self, root: Path) -> None:
         target = root / self.relpath
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(self.source)
+        target.write_text(self.source, encoding="utf-8")
 
 
 def extract_tests(text: str) -> str | None:
@@ -60,22 +64,37 @@ def build_attack_suite(task: BugTask, root: Path, diffs: list[str], generator: G
     unique = list(dict.fromkeys(d for d in diffs if d.strip()))
     if not unique:
         return None
-    comps = generator.complete(attack_messages(task, root, unique), n=1, temperature=0.2, seed=seed,
-                               max_tokens=8192)
-    if not comps or comps[0].error:
-        log(f"attack: the model call failed ({comps[0].error if comps else 'no reply'})")
-        return None
-    src = extract_tests(comps[0].text)
-    if not src:
-        log(f"attack: the reply had no valid Python test code ({len(comps[0].text)} characters)")
-        return None
-    names = test_names(src)
-    if not names:
-        log("attack: the reply's code defined no test functions")
-        return None
+    messages = attack_messages(task, root, unique)
+    cost = 0.0
+    # The first call keeps the model's default effort. Only a reply cut off by the limit is retried.
+    for options in ({}, {"reasoning_effort": RETRY_EFFORT}):
+        comps = generator.complete(messages, n=1, temperature=0.2, seed=seed,
+                                   max_tokens=ATTACK_MAX_TOKENS, **options)
+        if not comps or comps[0].error:
+            log(f"attack: the model call failed ({comps[0].error if comps else 'no reply'})")
+            return None
+        reply = comps[0]
+        cost += reply.cost_usd
+        src = extract_tests(reply.text)
+        names = test_names(src) if src else []
+        if names:
+            break
+        if not reply.text.strip():
+            problem = "the reply was empty"
+        elif not src:
+            problem = f"the reply had no valid Python test code ({len(reply.text)} characters)"
+        else:
+            problem = "the reply's code defined no test functions"
+        log(f"attack: {problem} ({reply.describe()}, max_tokens={ATTACK_MAX_TOKENS})")
+        if reply.finish_reason != "length":
+            return None
+        if options:
+            log("attack: still cut off by the token limit; giving up")
+            return None
+        log(f"attack: cut off by the token limit; retrying once with reasoning_effort={RETRY_EFFORT}")
     tfs = test_files_for(task)
     folder = str(Path(tfs[0]).parent) if tfs else "tests"
     tag = hashlib.sha256(src.encode()).hexdigest()[:8]
     rel = f"{folder}/test_keel_attack_{tag}.py" if folder != "." else f"test_keel_attack_{tag}.py"
     return AttackSuite(relpath=rel, source=src, test_ids=[f"{rel}::{n}" for n in names],
-                       cost_usd=comps[0].cost_usd)
+                       cost_usd=cost)

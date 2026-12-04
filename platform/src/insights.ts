@@ -119,7 +119,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
   app.get("/api/calibration", async (req, reply) => {
     const u = await user(req, reply); if (!u) return;
     const repos = await many(db, `
-      select rp.full_name as repo, rp.status, rp.alpha::float as alpha, rp.method, rp.calibration_ref,
+      select rp.full_name as repo, rp.status, rp.alpha::float as alpha, rp.calibration_ref,
              count(r.id)::int as runs,
              count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged,
              count(*) filter (where r.decision = 'AUTO-MERGE' and (o.labelled_wrong or o.reverted_at is not null))::int as wrong,

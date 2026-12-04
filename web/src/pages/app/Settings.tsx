@@ -96,9 +96,6 @@ export function DefaultsPage() {
           <div className="field"><label>Risk level α</label>
             <div className="alpha-big"><span className="num" style={{ fontSize: 40 }}>{Math.round(d.alpha * 100)}%</span>
               <input type="range" min={0.02} max={0.3} step={0.01} value={d.alpha} onChange={e => setD({ ...d, alpha: +e.target.value })} aria-label="Default risk level" /></div></div>
-          <div className="field"><label htmlFor="method">Guarantee</label>
-            <select id="method" value={d.method} onChange={e => setD({ ...d, method: e.target.value as Defaults["method"] })}>
-              <option value="crc">Per bug (conformal risk control)</option><option value="ltt">Per merge (Learn-then-Test)</option></select></div>
           <div className="field"><label>Models</label><div className="checks">
             {Object.keys(MODEL_NAMES).map(m => (
               <label className="check" key={m}><input type="checkbox" checked={d.models.includes(m)} onChange={e => setD({ ...d, models: e.target.checked ? [...d.models, m] : d.models.filter(x => x !== m) })} /><div><b>{MODEL_NAMES[m]}</b></div></label>))}

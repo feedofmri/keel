@@ -41,8 +41,8 @@ class Calibration:
     def n(self) -> int:
         return len(self.scores)
 
-    def threshold(self, alpha: float, method: str = "crc", delta: float = 0.1) -> float:
-        return conformal.threshold(method, self.scores, self.wrong, alpha, delta)
+    def threshold(self, alpha: float, delta: float = 0.1) -> float:
+        return conformal.ltt_threshold(self.scores, self.wrong, alpha, delta)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -51,10 +51,10 @@ class Calibration:
 
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(self.to_dict(), indent=1))
+        Path(path).write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> "Calibration":
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
         d["scorer"] = Scorer.from_dict(d["scorer"])
         return cls(**d)

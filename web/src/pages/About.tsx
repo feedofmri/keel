@@ -21,10 +21,10 @@ export default function About() {
 
       <Section tone="tint" title="Components">
         <Points cols={3} items={[
-          { title: "Repair engine", text: "Patch generation with Muse models, adversarial testing, risk scoring and conformal risk control." },
+          { title: "Repair engine", text: "Patch generation with Muse models, adversarial testing, risk scoring and Learn-then-Test calibration." },
           { title: "GitHub Action", text: "A single workflow that repairs failing CI on your own runners." },
           { title: "Platform", text: "GitHub sign-in, repository setup, policy configuration and run history." },
-          { title: "Evaluation", text: "QuixBugs and SWE-bench Lite, compared with baseline policies using hidden-test labels." },
+          { title: "Evaluation", text: "QuixBugs, compared with baseline policies using hidden-test labels. A SWE-bench Lite adapter is included but has not been run." },
           { title: "Documentation", text: "Product documentation, configuration reference and published results." },
           { title: "Demonstration", text: "A demonstration repository with real bugs and a recorded walkthrough." },
         ]} />

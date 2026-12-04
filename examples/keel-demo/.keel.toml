@@ -1,7 +1,6 @@
 # Keel configuration for this repository.
 [keel]
-alpha = 0.10            # accept at most 10% wrong auto-merges
-method = "crc"          # "crc" (per bug) or "ltt" (per merge)
+alpha = 0.10            # at most 10% of auto-merged patches may be wrong
 k = 5                   # samples per model
 models = ["muse-spark", "muse-spark-open"]
 attacker = "muse-spark" # writes adversarial tests

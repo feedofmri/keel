@@ -20,10 +20,31 @@ _SECRET_RE = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH)", re.IGNOR
 
 def scrubbed_env(extra_path: Path | None = None) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not _SECRET_RE.search(k)}
-    env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONHASHSEED="0")
+    env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONHASHSEED="0", PYTHONIOENCODING="utf-8")
     if extra_path is not None:
         env["PYTHONPATH"] = str(extra_path) + os.pathsep + env.get("PYTHONPATH", "")
     return env
+
+
+def quote_arg(arg: str, windows: bool = os.name == "nt") -> str:
+    """Quote one argument for the shell that `subprocess.run(..., shell=True)` uses.
+
+    `shlex.quote` is for POSIX shells only: cmd.exe treats its single quotes as part of the argument.
+    """
+    if not windows:
+        return shlex.quote(arg)
+    if re.fullmatch(r"[A-Za-z0-9_.:/\\+=,@-]+", arg):
+        return arg
+    quoted = subprocess.list2cmdline([arg])  # escaping that the called program undoes
+    if '"' in arg:
+        # An embedded quote would end cmd.exe's quoted region, so escape every character it reacts to.
+        if not quoted.startswith('"'):
+            quoted = f'"{quoted}"'
+        return re.sub(r'([()%!^"<>&|])', r"^\1", quoted)
+    if quoted.startswith('"'):
+        return quoted
+    trailing = len(arg) - len(arg.rstrip("\\"))
+    return f'"{arg}{chr(92) * trailing}"'
 
 
 def _isolate(cmd: str, root: Path) -> str:
@@ -71,17 +92,17 @@ def run_tests(root: Path, tests: list[str], command: str, timeout: int = 300) ->
     """Run `tests` (or the whole suite if empty) and return per-test pass/fail."""
     with tempfile.TemporaryDirectory(prefix="keel-junit-") as tmp:
         junit = Path(tmp) / "junit.xml"
-        test_args = " ".join(shlex.quote(t) for t in tests)
-        python = "python" if os.environ.get("KEEL_TEST_ISOLATION") == "docker" else sys.executable
-        cmd = command.format(tests=test_args, junit=shlex.quote(str(junit)), python=python)
-        if os.environ.get("KEEL_TEST_ISOLATION") == "docker":
+        docker = os.environ.get("KEEL_TEST_ISOLATION") == "docker"
+        if docker:
             # junit must be written inside the mounted repo for docker mode.
             junit = root / ".keel-junit.xml"
-            cmd = command.format(tests=test_args, junit=shlex.quote(str(junit)), python=python)
+        quote = shlex.quote if docker else quote_arg  # inside the container the shell is always POSIX
+        python = "python" if docker else quote(sys.executable)
+        cmd = command.format(tests=" ".join(quote(t) for t in tests), junit=quote(str(junit)), python=python)
         timed_out = False
         try:
             proc = subprocess.run(_isolate(cmd, root), shell=True, cwd=root, capture_output=True,
-                                  text=True, timeout=timeout, env=scrubbed_env(root))
+                                  encoding="utf-8", errors="replace", timeout=timeout, env=scrubbed_env(root))
             output = proc.stdout + proc.stderr
         except subprocess.TimeoutExpired as e:
             out = e.stdout or ""
@@ -107,7 +128,7 @@ def run_tests(root: Path, tests: list[str], command: str, timeout: int = 300) ->
 
 def collect_tests(root: Path, timeout: int = 120) -> list[str]:
     proc = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
-                          cwd=root, capture_output=True, text=True, timeout=timeout,
+                          cwd=root, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
                           env=scrubbed_env(root))
     return [ln.strip() for ln in proc.stdout.splitlines() if "::" in ln and not ln.startswith(" ")]
 
@@ -152,7 +173,7 @@ def locations_from_imports(root: Path, test_files: list[str]) -> list[Location]:
     locs: list[Location] = []
     for tf in test_files:
         try:
-            tree = ast.parse((root / tf).read_text(errors="replace"))
+            tree = ast.parse((root / tf).read_text(encoding="utf-8", errors="replace"))
         except (OSError, SyntaxError):
             continue
         for node in ast.walk(tree):
@@ -164,7 +185,7 @@ def locations_from_imports(root: Path, test_files: list[str]) -> list[Location]:
                 if not f.is_file():
                     continue
                 try:
-                    mod = ast.parse(f.read_text(errors="replace"))
+                    mod = ast.parse(f.read_text(encoding="utf-8", errors="replace"))
                 except SyntaxError:
                     break
                 wanted = {a.name for a in node.names}

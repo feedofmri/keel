@@ -24,9 +24,9 @@ Keel uses **Meta's Muse models** to generate candidate patches for failing tests
 2. Keel scores each patch with a **code-aware nonconformity score**: test outcomes, adversarial survival,
    diff size and locality, static-analysis deltas, self-consistency across samples and across models,
    and token-level uncertainty from the open-weights model.
-3. A **conformal risk control** layer, calibrated on held-out bug fixes, turns the score into a decision
-   with a distribution-free guarantee: at a risk level you choose (say 10%), wrong auto-merges stay
-   below that bound.
+3. A **Learn-then-Test** layer, calibrated on held-out bug fixes, turns the score into a decision
+   with a distribution-free guarantee: at a risk level you choose (say 10%), with 90% probability no
+   more than that share of auto-merged patches are wrong.
 4. Keel opens a pull request labelled **AUTO-MERGE** or **NEEDS REVIEW**, with an explanation.
 
 > Built for the Meta Global AI Developer Hackathon 2026 (*Push the Frontier*, software). All code in
@@ -56,18 +56,19 @@ Every model goes through one OpenAI-compatible client, so changing provider is a
 Calibration data: *n* held-out bugs, each with the risk score *sᵢ* of Keel's selected patch and a label
 *wrongᵢ* from **hidden tests the agent never saw**. Keel auto-merges when *s ≤ λ̂*.
 
-* **CRC (default):** λ̂ = max{λ : (Σᵢ wrongᵢ·1[sᵢ ≤ λ] + 1)/(n + 1) ≤ α}. Then
-  **E[1{auto-merged and wrong}] ≤ α**: on average, at most α of bugs get a wrong patch auto-merged
-  (Angelopoulos et al., *Conformal Risk Control*, 2022).
-* **LTT:** each threshold on a fixed grid is tested with an exact binomial test (Bonferroni). Then
-  **with probability ≥ 1 − δ, at most α of auto-merged patches are wrong**
-  (Angelopoulos et al., *Learn then Test*, 2021).
+Keel uses **Learn-then-Test** (Angelopoulos et al., *Learn then Test*, 2021): each threshold λ on a fixed
+grid is tested with an exact binomial test, Bonferroni-corrected over the grid, and λ̂ is the largest one
+that passes. Then **with probability ≥ 1 − δ (δ = 0.1), at most α of auto-merged patches are wrong**.
+
+This needs evidence. Even with no wrong patch among them, at least 49 calibration bugs must fall under the
+threshold to certify α = 10% (99 for 5%, 23 for 20%). Until the calibration is that large, Keel labels
+fixes and merges nothing.
 
 Assumptions are stated in every PR. Calibration and deployment bugs must be exchangeable, so Keel
 fingerprints its models, prompts and scorer and refuses to auto-merge on a stale calibration. With no
 calibration at all, Keel never auto-merges.
 
-`tests/test_conformal.py` checks both guarantees by simulation on every CI run.
+`tests/test_conformal.py` checks the guarantee by simulation on every CI run.
 
 ## The Keel platform
 
@@ -111,6 +112,9 @@ keel eval analyze   results/quixbugs/records.jsonl --out web/public/data/results
 keel calibrate      results/quixbugs/records.jsonl --out calibration.json
 ```
 
+The published results and the shared calibration come from one real run: the 40 QuixBugs programs with
+Muse Spark only. SWE-bench Lite, Muse Spark Open and Muse Glimmer have not been benchmarked.
+
 Both benchmarks also run from the Actions tab (`Benchmark – QuixBugs`, `Benchmark – SWE-bench Lite`).
 Results feed the [results page](https://feedofmri.github.io/keel/results). It compares Keel with
 merging whenever tests pass, with model self-confidence ≥ 1−α, and with Keel's own score without
@@ -140,7 +144,7 @@ CI runs all of them, on PostgreSQL 12 and 16.
 | `keel/generators/` | OpenAI-compatible client with Meta model profiles; scripted generator |
 | `keel/attack.py` | Adversarial test generation |
 | `keel/features.py`, `keel/scoring.py` | Code-aware features, gates, nonconformity score |
-| `keel/conformal.py`, `keel/calibration.py` | CRC and Learn-then-Test, calibration artefact |
+| `keel/conformal.py`, `keel/calibration.py` | Learn-then-Test thresholds, calibration artefact |
 | `keel/github/` | The GitHub Action entry point |
 | `keel/eval/` | QuixBugs and SWE-bench adapters, split runner, simulation |
 | `web/` | The web app (React): public pages, sign-in, and the app screens |

@@ -37,7 +37,7 @@ describe("detect", () => {
 });
 
 describe("setup files", () => {
-  const s = { alpha: 0.1, method: "crc" as const, autoMerge: false, models: ["muse-spark", "muse-spark-open"], ciWorkflow: "CI",
+  const s = { alpha: 0.1, autoMerge: false, models: ["muse-spark", "muse-spark-open"], ciWorkflow: "CI",
               installCommand: "pip install -e . pytest", testCommand: "{python} -m pytest -q {tests} --junitxml={junit}" };
   it("workflow triggers on the CI workflow and passes only the needed secrets", () => {
     const y = renderWorkflow(s, "feedofmri/keel@stable", "https://keel.boraqs.com");
@@ -50,7 +50,7 @@ describe("setup files", () => {
   it("toml carries the policy", () => {
     const t = renderKeelToml(s);
     expect(t).toContain("alpha = 0.10");
-    expect(t).toContain('method = "crc"');
+    expect(t).not.toContain("method =");
     expect(t).toContain("enable_auto_merge = false");
   });
   it("secret names per model", () => expect(secretNamesFor(["muse-glimmer"])).toEqual(["KEEL_GLIMMER_BASE_URL", "KEEL_GLIMMER_API_KEY", "KEEL_GLIMMER_MODEL"]));

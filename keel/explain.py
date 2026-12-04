@@ -52,6 +52,8 @@ def reasons(ev: CandidateEvaluation | None, top: int = 4) -> list[str]:
         absent.add("cross_model_agreement")                 # only one model produced candidates
     if ev.candidate.mean_logprob is None:
         absent.add("mean_logprob")
+    if ev.candidate.self_confidence is None:
+        absent.add("self_confidence")
     for name, c in items:
         if name not in FEATURE_TEXT or name in absent or abs(c) < 0.05:
             continue

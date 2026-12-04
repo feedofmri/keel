@@ -5,7 +5,7 @@ import type { Point } from "./conformal";
 export interface MethodRow { alpha: number; risk: number; risk_sd: number; fdr: number; merge: number; viol_risk: number; viol_fdr: number }
 export interface Results {
   simulated: boolean; datasets: string[]; n_bugs: number; generators: string[];
-  evaluation: { alphas: number[]; n_splits: number; delta: number; auroc: number | null; methods: Record<string, MethodRow[]> };
+  evaluation: { alphas: number[]; n_splits: number; delta: number; fitted_splits?: number; auroc: number | null; methods: Record<string, MethodRow[]> };
   slider: { cal: Point[]; test: Point[] };
   models: { models: string; solve_at_k: number; auroc: number | null; merge_rate: number; risk: number; cost_per_auto_merge: number | null }[];
   ablations: { removed: string; merge_rate: number; risk: number; auroc: number | null }[];

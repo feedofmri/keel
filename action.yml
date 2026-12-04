@@ -1,5 +1,5 @@
 name: "Keel – trustworthy auto-repair"
-description: "Repairs failing tests with Meta Muse models and labels each fix AUTO-MERGE or NEEDS REVIEW using conformal risk control."
+description: "Repairs failing tests with Meta Muse models and labels each fix AUTO-MERGE or NEEDS REVIEW using Learn-then-Test."
 author: "feedofmri"
 branding:
   icon: "anchor"
@@ -17,9 +17,6 @@ inputs:
     default: ""
   alpha:
     description: "Risk level α (e.g. 0.1)."
-    default: ""
-  method:
-    description: "crc or ltt."
     default: ""
   k:
     description: "Samples per model."
@@ -48,7 +45,6 @@ runs:
         KEEL_INPUT_MODELS: ${{ inputs.models }}
         KEEL_INPUT_ATTACKER: ${{ inputs.attacker }}
         KEEL_INPUT_ALPHA: ${{ inputs.alpha }}
-        KEEL_INPUT_METHOD: ${{ inputs.method }}
         KEEL_INPUT_K: ${{ inputs.k }}
         KEEL_INPUT_CALIBRATION: ${{ inputs.calibration }}
       run: keel action

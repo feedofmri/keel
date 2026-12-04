@@ -34,7 +34,7 @@ export default function Security() {
         <RefTable mono={false} head={["Data", "Stored", "Notes"]} rows={[
           ["GitHub profile", "Login, avatar URL, user id", "From GitHub sign-in."],
           ["Session", "Your GitHub user token, encrypted (AES-256-GCM)", "Expires after 14 days; refreshed tokens are re-encrypted. Signing out deletes it, and expired sessions are removed daily."],
-          ["Repository settings", "Risk level, method, models, CI workflow name", "The values written to .keel.toml by the setup pull request."],
+          ["Repository settings", "Risk level, models, CI workflow name", "The values written to .keel.toml by the setup pull request."],
           ["Run summaries", "Decision, scores, threshold, cost, failing test names, candidate summaries", "Diffs, source code and model output do not leave the runner. Candidate summaries are kept for 90 days and run summaries for one year."],
           ["Model keys", "Only if you save them", "Sent over HTTPS during setup, sealed with the repository's public key (a libsodium sealed box) and saved as GitHub repository secrets. If you save them in Settings → Model keys to reuse across repositories, they are kept encrypted (AES-256-GCM), only their last 4 characters are ever shown again, and they are deleted with your account. Never written to logs."],
           ["Activity", "Changes made by each user, with timestamps", "Setup pull requests, pause and resume, Fix now, and feedback on runs. Kept for 90 days."],
