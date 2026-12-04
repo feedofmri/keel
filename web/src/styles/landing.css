@@ -5,19 +5,28 @@
 .page-landing .head { max-width: 640px; }
 .page-landing .head h2 { margin-top: 16px; }
 .page-landing .head p { margin: 16px 0 0; }
-.page-landing .hero { padding: 120px 0 100px; margin-top: -64px; text-align: center; position: relative; }
+.page-landing .hero { padding: 104px 0 80px; margin-top: -64px; text-align: center; position: relative; }
 .page-landing .hero::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 760px; max-width: 100vw; height: 680px; transform: translateX(-50%); background: radial-gradient(50% 100% at 50% 100%, var(--glow), transparent); mix-blend-mode: plus-lighter; pointer-events: none; }
-.page-landing .hero h1 { margin: 20px auto 0; max-width: 760px; }
-.page-landing .hero .p-large { max-width: 480px; margin: 16px auto 0; }
+.page-landing .hero h1 { margin: 20px auto 0; max-width: 760px; text-wrap: balance; }
+.page-landing .hero .p-large { max-width: 480px; margin: 16px auto 0; text-wrap: balance; }
 .page-landing .ctas { display: flex; gap: 8px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
-.page-landing .stage-hero { position: relative; margin-top: 12px; height: 560px; }
+/* The stage shrinks with the window so the slider and counts it drives stay on the first screen. */
+.page-landing .stage-hero { position: relative; margin-top: 16px; height: clamp(240px, calc(100vh - 560px), 440px); }
 @media (max-width: 720px) {
-  .page-landing .stage-hero { height: 380px; }
+  .page-landing .stage-hero { height: 280px; }
 }
 .page-landing .stage-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ns-resize; }
-.page-landing .stage-hero .hint { position: absolute; right: 0; top: 18px; font: 400 12px var(--mono); color: var(--muted); }
+.page-landing .stage-hero .hint, .page-landing .stage-hero .axis { position: absolute; font: 400 12px var(--mono); color: var(--muted); pointer-events: none; }
+.page-landing .stage-hero .hint { right: 0; top: 8px; }
+.page-landing .stage-hero .axis { left: 0; }
+.page-landing .stage-hero .axis.top { top: 8px; }
+.page-landing .stage-hero .axis.bottom { bottom: 8px; }
+/* Dragging is mouse and pen only; touch scrolls the page. */
+@media (hover: none) {
+  .page-landing .stage-hero .hint { display: none; }
+}
 .page-landing .strip { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 20px; text-align: left; margin-top: 8px; }
-.page-landing .strip > div { border-left: 1px solid var(--b3); padding-left: 16px; }
+.page-landing .strip > div { border-left: 1px solid var(--b3); padding-left: 16px; display: flex; flex-direction: column; justify-content: space-between; }
 @media (max-width: 760px) {
   .page-landing .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .page-landing .strip .slider { grid-column: 1 / -1; }
@@ -27,7 +36,7 @@
 .page-landing .strip .slider .row { display: flex; justify-content: space-between; align-items: baseline; }
 .page-landing .strip .slider .num { font-size: 28px; }
 .page-landing .strip input { width: 100%; margin-top: 10px; accent-color: var(--sig); }
-.page-landing .note { margin-top: 28px; font-size: 13px; color: var(--muted); }
+.page-landing .note { margin-top: 20px; text-wrap: balance; font-size: 13px; color: var(--muted); }
 .page-landing .panels { display: grid; gap: 96px; margin-top: 96px; }
 .page-landing .panel { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 64px; align-items: center; }
 @media (max-width: 900px) {
