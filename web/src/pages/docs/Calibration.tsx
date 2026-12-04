@@ -26,7 +26,7 @@ keel calibrate results/quixbugs/records.jsonl --out .keel/calibration.json
       <p>If you change models, samples per model, the attacker or triage, the pipeline's fingerprint changes. Keel then refuses the old calibration and labels every fix NEEDS REVIEW, with a note saying to recalibrate. <code>keel repair --allow-stale</code> overrides this for local experiments only.</p>
 
       <h2>How much data</h2>
-      <p>With n calibration bugs, the smallest risk level Keel can certify is 1/(n + 1). For α = 10% you need at least 10 bugs; in practice a few hundred give a threshold that merges a useful share of fixes.</p>
+      <p>Learn-then-Test only merges once there is enough evidence. Even with no incorrect patch, at least 49 calibration bugs must fall under the threshold to certify α = 10% (99 for 5%, 23 for 20%). Each incorrect patch raises that number, so plan for a few hundred bugs.</p>
 
       <h2>Watching it in production</h2>
       <p>The app's <Link to="/app/calibration">Calibration</Link> page compares the observed share of incorrect automatic merges in each repository with its α, counting reverts and fixes marked as incorrect.</p>

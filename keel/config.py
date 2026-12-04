@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,7 +16,6 @@ class KeelConfig:
     test_timeout: int = 300
     protected_globs: list[str] = field(default_factory=lambda: list(DEFAULT_PROTECTED))
     alpha: float = 0.1
-    method: str = "crc"           # crc | ltt
     delta: float = 0.1
     k: int = 5
     temperature: float = 0.8
@@ -38,8 +38,10 @@ class KeelConfig:
         for k, v in data.items():
             if hasattr(cfg, k):
                 setattr(cfg, k, v)
-        if cfg.method not in ("crc", "ltt"):
-            raise ValueError(f".keel.toml: method must be 'crc' or 'ltt', got {cfg.method!r}")
+        # Older setups wrote `method = "crc"`. Keep those repositories running, but say what happens.
+        if data.get("method", "ltt") != "ltt":
+            print(f"[keel] .keel.toml: method = {data['method']!r} is no longer supported; using Learn-then-Test",
+                  file=sys.stderr)
         if not 0 < cfg.alpha < 1:
             raise ValueError(".keel.toml: alpha must be in (0, 1)")
         return cfg

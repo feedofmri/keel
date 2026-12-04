@@ -20,7 +20,7 @@ const initial: DemoState = {
   signedIn: false,
   statuses: { "feedofmri/keel-demo": "active", "feedofmri/billing": "active", "feedofmri/shop-api": "setup_pr_open", "feedofmri/data-tools": "new" },
   settings: {}, wrong: {}, events: [], disconnected: [], keys: [],
-  defaults: { alpha: 0.1, method: "crc", autoMerge: false, models: ["muse-spark", "muse-spark-open"] },
+  defaults: { alpha: 0.1, autoMerge: false, models: ["muse-spark", "muse-spark-open"] },
 };
 export function demoState(): DemoState {
   try { return { ...initial, ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { ...initial }; }
@@ -97,8 +97,8 @@ function generated(): GenRun[] {
         merged_at: auto || r() < 0.4 ? new Date(now - age + HOUR).toISOString() : null, reverted_at: wrong ? new Date(now - age + 20 * HOUR).toISOString() : null,
         labelled_wrong: wrong || null,
         report: { failing_tests: [tests[i % tests.length]], reasons: auto ? GOOD.slice(0, 2 + (i % 2)) : BAD.slice(i % 2, 2 + (i % 2)),
-          alpha: repo.endsWith("billing") ? 0.05 : 0.1, method: "crc", n_calibration: 105,
-          guarantee: "Calibrated on 105 held-out bugs: on average no more than 10% of bugs receive an incorrect automatic merge (conformal risk control).", candidates: cands },
+          alpha: repo.endsWith("billing") ? 0.05 : 0.1, method: "ltt", n_calibration: 105,
+          guarantee: `Learn-then-Test on 105 held-out bugs: with probability at least 90%, at most ${repo.endsWith("billing") ? 5 : 10}% of auto-merged patches are wrong.`, candidates: cands },
       });
     }
   }
@@ -166,7 +166,7 @@ export function demoCalibration(): CalibrationRow[] {
   const rs = runs();
   return demoRepos().filter(r => r.status !== "new").map(r => {
     const x = rs.filter(y => y.repo === r.full_name), st = demoState().settings[r.full_name];
-    return { repo: r.full_name, status: r.status, alpha: st?.alpha ?? r.alpha, method: (st?.method as "crc" | "ltt") ?? "crc", calibration_ref: "shared-v1",
+    return { repo: r.full_name, status: r.status, alpha: st?.alpha ?? r.alpha, calibration_ref: "shared-v1",
       runs: x.length, auto_merged: x.filter(y => y.decision === "AUTO-MERGE").length, wrong: x.filter(isWrong).length,
       n_calibration: x.length ? "105" : null, guarantee: x[0]?.report.guarantee ?? null };
   });
@@ -197,7 +197,7 @@ export function demoRepo(full: string): RepoPayload {
   const base = REPOS.find(r => r.full_name === full);
   const asRun = (r: GenRun): Run => ({ ...strip(r), report: { failing_tests: r.report.failing_tests, reasons: r.report.reasons } });
   const status = st.statuses[full] || "new", active = status === "active" || status === "paused";
-  const repo = { full_name: full, status, alpha: base?.alpha ?? 0.1, method: "crc" as const, autoMerge: false,
+  const repo = { full_name: full, status, alpha: base?.alpha ?? 0.1, autoMerge: false,
     models: ["muse-spark", "muse-spark-open"], ciWorkflow: "CI", setupPr: 2, activatedAt: active ? new Date(Date.now() - 28 * 24 * HOUR).toISOString() : null,
     canManage: true, ...st.settings[full] };
   return { repo, runs: rs.map(asRun), stats: { runs: rs.length, autoMerged: rs.filter(r => r.decision === "AUTO-MERGE").length,

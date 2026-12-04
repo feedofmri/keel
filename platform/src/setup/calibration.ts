@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 export const SHARED_REF = "shared-v1";
 export const CALIBRATION_PATH = ".keel/calibration.json";
 
-export interface SharedCalibration { ref: string; n: number; source: string; fingerprint: string; json: string }
+export interface SharedCalibration { ref: string; n: number; source: string; fingerprint: string; points: [number, number][]; json: string }
 
 const here = dirname(fileURLToPath(import.meta.url));
 const candidates = (ref: string) => [join(here, "..", "calibrations", `${ref}.json`), join(here, "calibrations", `${ref}.json`),  // dist/ or the deploy bundle
@@ -23,8 +23,9 @@ export function sharedCalibration(file?: string): SharedCalibration | null {
   if (path && existsSync(path)) {
     try {
       const json = readFileSync(path, "utf8"), d = JSON.parse(json);
-      if (!d.simulated && Array.isArray(d.scores) && d.scores.length && typeof d.fingerprint === "string")
-        out = { ref: SHARED_REF, n: d.scores.length, source: String(d.source || "benchmark"), fingerprint: d.fingerprint, json };
+      if (!d.simulated && Array.isArray(d.scores) && d.scores.length && d.wrong?.length === d.scores.length && typeof d.fingerprint === "string")
+        out = { ref: SHARED_REF, n: d.scores.length, source: String(d.source || "benchmark"), fingerprint: d.fingerprint,
+                points: d.scores.map((s: number, i: number) => [s, d.wrong?.[i] ? 1 : 0] as [number, number]), json };
     } catch { out = null; }
   }
   if (file === undefined) cached = out;

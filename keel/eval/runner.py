@@ -96,7 +96,7 @@ def auroc(scores: list[float], wrong: list[bool]) -> float:
 
 def evaluate(records: list[dict], alphas: list[float] | None = None, n_splits: int = 200, delta: float = 0.1,
              seed: int = 0, features: list[str] | None = None) -> dict:
-    """Risk, FDR and merge rate of Keel (CRC, LTT) and the baselines, over random splits."""
+    """Risk, FDR and merge rate of Keel (Learn-then-Test) and the baselines, over random splits."""
     alphas = alphas or DEFAULT_ALPHAS
     rng = random.Random(seed)
     acc: dict[str, dict[float, dict[str, list[float]]]] = {}
@@ -119,9 +119,8 @@ def evaluate(records: list[dict], alphas: list[float] | None = None, n_splits: i
         cs, cw = [s for s, _ in sr.cal], [w for _, w in sr.cal]
         aucs.append(auroc([t["score"] for t in sr.test], [t["wrong"] for t in sr.test]))
         for alpha in alphas:
-            for method in ("crc", "ltt"):
-                thr = conformal.threshold(method, cs, cw, alpha, delta)
-                add(f"keel_{method}", alpha, [t["score"] <= thr and t["score"] < 1 for t in sr.test], sr.test)
+            thr = conformal.ltt_threshold(cs, cw, alpha, delta)
+            add("keel_ltt", alpha, [t["score"] <= thr and t["score"] < 1 for t in sr.test], sr.test)
             for name, rule in BASELINES.items():
                 add(name, alpha, [rule(t, alpha) for t in sr.test], sr.test)
             add("oracle", alpha, [not t["wrong"] and not t["gates"] for t in sr.test], sr.test)
@@ -162,7 +161,7 @@ def model_comparison(records: list[dict], alpha: float = 0.1, n_splits: int = 10
         if len(sub) < 20:
             continue
         ev = evaluate(sub, alphas=[alpha], n_splits=n_splits, seed=seed)
-        keel = ev["methods"]["keel_crc"][0]
+        keel = ev["methods"]["keel_ltt"][0]
         solved = sum(1 for r in sub if any(not c["wrong"] and not c["gates"] for c in r["candidates"])) / len(sub)
         cost = sum(c.get("cost_usd", 0.0) for r in sub for c in r["candidates"]) / len(sub)
         rows.append({"models": "+".join(cfg), "solve_at_k": solved, "auroc": ev["auroc"],
@@ -174,11 +173,11 @@ def model_comparison(records: list[dict], alpha: float = 0.1, n_splits: int = 10
 def ablations(records: list[dict], alpha: float = 0.1, n_splits: int = 100, seed: int = 0) -> list[dict]:
     rows = []
     full = evaluate(records, alphas=[alpha], n_splits=n_splits, seed=seed)
-    base = full["methods"]["keel_crc"][0]
+    base = full["methods"]["keel_ltt"][0]
     rows.append({"removed": "(none)", "merge_rate": base["merge"], "risk": base["risk"], "auroc": full["auroc"]})
     for group, feats in FEATURE_GROUPS.items():
         keep = [f for f in FEATURE_NAMES if f not in feats]
         ev = evaluate(records, alphas=[alpha], n_splits=n_splits, seed=seed, features=keep)
-        m = ev["methods"]["keel_crc"][0]
+        m = ev["methods"]["keel_ltt"][0]
         rows.append({"removed": group, "merge_rate": m["merge"], "risk": m["risk"], "auroc": ev["auroc"]})
     return rows

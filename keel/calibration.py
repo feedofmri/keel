@@ -41,8 +41,8 @@ class Calibration:
     def n(self) -> int:
         return len(self.scores)
 
-    def threshold(self, alpha: float, method: str = "crc", delta: float = 0.1) -> float:
-        return conformal.threshold(method, self.scores, self.wrong, alpha, delta)
+    def threshold(self, alpha: float, delta: float = 0.1) -> float:
+        return conformal.ltt_threshold(self.scores, self.wrong, alpha, delta)
 
     def to_dict(self) -> dict:
         d = asdict(self)

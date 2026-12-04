@@ -2,18 +2,6 @@
 export type Point = [number, number, ...number[]]; // [score, wrong, gated?, ...]
 export const NEVER = -1, GATED = 1;
 
-export function crcThreshold(cal: Point[], alpha: number): number {
-  const n = cal.length; if (!n || 1 / (n + 1) > alpha) return NEVER;
-  const pairs = cal.filter(p => p[0] < GATED).sort((a, b) => a[0] - b[0]);
-  let loss = 0, best = NEVER, i = 0;
-  while (i < pairs.length) {
-    const s = pairs[i][0];
-    while (i < pairs.length && pairs[i][0] === s) { loss += pairs[i][1]; i++; }
-    if ((loss + 1) / (n + 1) <= alpha) best = s; else break;
-  }
-  return best;
-}
-
 function lgamma(x: number): number {
   const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
     -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
@@ -36,7 +24,7 @@ export function stats(points: Point[], thr: number) {
   const n = points.length;
   return { k, w, n, merge: n ? k / n : 0, risk: n ? w / n : 0, fdr: k ? w / k : 0 };
 }
-export function lttThreshold(cal: Point[], alpha: number, delta: number): number {
+export function lttThreshold(cal: Point[], alpha: number, delta = 0.1): number {
   let best = NEVER; const level = delta / LTT_GRID.length;
   for (const lam of LTT_GRID) { const s = stats(cal, lam); if (binomP(s.w, s.k, alpha) <= level) best = Math.max(best, lam); }
   return best;

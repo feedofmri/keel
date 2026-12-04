@@ -13,15 +13,15 @@ export default function Guarantee() {
   return (
     <>
       <PageIntro title="The Keel guarantee"
-        lead="You select a risk level α. Keel calibrates its merge threshold so that the rate of incorrect automatic merges remains at or below α." />
+        lead="You select a risk level α. Keel certifies its merge threshold so that, with 90% probability, no more than α of automatically merged patches are incorrect." />
 
       <Section title="Observed error against the bound"
-        lead="Each curve shows the share of bugs that received an incorrect automatic merge at each risk level, averaged over repeated calibration and test splits.">
+        lead="Each curve shows the share of automatically merged patches that were incorrect at each risk level, averaged over repeated calibration and test splits.">
         <div className="split">
           <div>
             <ul className="bullets">
               <li><b>Bound</b>: the dashed line y = α. A method that satisfies the guarantee remains at or below it.</li>
-              <li><b>Keel</b>: calibrated with conformal risk control. It remains below the bound.</li>
+              <li><b>Keel</b>: calibrated with Learn-then-Test. It remains below the bound. Where it cannot certify a threshold it merges nothing, so its error there is zero.</li>
               <li><b>Tests pass</b>: merge whenever the visible tests pass. Overfitted patches are merged.</li>
               <li><b>Self-confidence</b>: merge when the model reports high confidence. Model confidence is poorly calibrated.</li>
             </ul>
@@ -31,23 +31,18 @@ export default function Guarantee() {
         </div>
       </Section>
 
-      <Section tone="tint" title="Two forms of guarantee">
+      <Section tone="tint" title="How the threshold is certified">
         <div className="cards c2">
           <div className="card-x">
-            <span className="tag">default · method = "crc"</span>
-            <h3>Conformal risk control</h3>
-            <p className="p-small">On average, no more than α of bugs receive an incorrect automatic merge.</p>
-            <div className="formula" style={{ marginTop: 20 }}>λ̂ = max {"{"} λ : (Σ wrongᵢ·1[sᵢ ≤ λ] + 1) / (n + 1) ≤ α {"}"}</div>
-            <dl><dt>Recommended for</dt><dd>Reducing review effort as far as possible while keeping the expected error below α.</dd>
-              <dt>Reference</dt><dd><a href="https://arxiv.org/abs/2208.02814">Angelopoulos et al., Conformal Risk Control (2022)</a></dd></dl>
+            <h3>Learn-then-Test</h3>
+            <p className="p-small">With probability at least 1 − δ (δ = 0.1), no more than α of automatically merged patches are incorrect.</p>
+            <div className="formula" style={{ marginTop: 20 }}>keep λ if P(Bin(kλ, α) ≤ wλ) ≤ δ / |Λ|, then λ̂ = max kept λ</div>
+            <dl><dt>Reference</dt><dd><a href="https://arxiv.org/abs/2110.01052">Angelopoulos et al., Learn then Test (2021)</a></dd></dl>
           </div>
           <div className="card-x">
-            <span className="tag">method = "ltt"</span>
-            <h3>Learn-then-Test</h3>
-            <p className="p-small">With probability at least 1 − δ, no more than α of automatically merged patches are incorrect.</p>
-            <div className="formula" style={{ marginTop: 20 }}>keep λ if P(Bin(kλ, α) ≤ wλ) ≤ δ / |Λ|, then λ̂ = max kept λ</div>
-            <dl><dt>Recommended for</dt><dd>Teams that require a high-confidence bound on merged changes. Fewer patches are merged automatically.</dd>
-              <dt>Reference</dt><dd><a href="https://arxiv.org/abs/2110.01052">Angelopoulos et al., Learn then Test (2021)</a></dd></dl>
+            <h3>What the symbols mean</h3>
+            <dl><dt>Λ</dt><dd>16 candidate thresholds fixed in advance; testing all of them is paid for with the factor |Λ|.</dd>
+              <dt>kλ, wλ</dt><dd>Calibration bugs at or under λ, and how many of those have an incorrect patch.</dd></dl>
           </div>
         </div>
       </Section>
@@ -57,7 +52,7 @@ export default function Guarantee() {
           <ol className="steps-v">
             <li><b>Collect held-out bugs</b>Real bugs with hidden tests that are not shown to Keel. The shared calibration uses QuixBugs and SWE-bench Lite.</li>
             <li><b>Run Keel on each bug</b>Record the risk score of the selected patch and whether it passes the hidden tests.</li>
-            <li><b>Compute the threshold</b>Select the largest score threshold whose bound remains at or below α.</li>
+            <li><b>Compute the threshold</b>Select the largest threshold on a fixed grid that passes an exact binomial test at α.</li>
             <li><b>Apply it</b>A new patch is approved for merge only if its score is at or below that threshold.</li>
           </ol>
           <div>
@@ -71,8 +66,8 @@ export default function Guarantee() {
       <Section tone="tint" title="Assumptions">
         <div className="cards c2">
           <div className="card-x"><h3>Comparable bugs</h3><p className="p-small">The bound is distribution-free but assumes exchangeability: new bugs and calibration bugs arise from the same kind of process. A calibration built from your own repositories provides the closest match.</p></div>
-          <div className="card-x"><h3>Calibration size</h3><p className="p-small">With n calibration bugs, the smallest risk level that can be certified is 1/(n + 1). Below that level, no threshold can be certified and every patch is sent for review.</p></div>
-          <div className="card-x"><h3>A rate, not a per-change promise</h3><p className="p-small">Conformal risk control bounds the average share of incorrect automatic merges; an individual pull request may still be incorrect. Keel therefore records reverts and allows maintainers to mark incorrect merges.</p></div>
+          <div className="card-x"><h3>Calibration size</h3><p className="p-small">Even with no incorrect patch, at least 49 calibration bugs must fall under the threshold to certify α = 10% (99 for 5%, 23 for 20%). With less evidence, every patch is sent for review.</p></div>
+          <div className="card-x"><h3>A rate, not a per-change promise</h3><p className="p-small">Learn-then-Test bounds the share of incorrect patches among automatic merges; an individual pull request may still be incorrect. Keel therefore records reverts and allows maintainers to mark incorrect merges.</p></div>
           <div className="card-x"><h3>Definition of correctness</h3><p className="p-small">A patch is considered correct if it passes hidden tests that were not shown to Keel. The measure does not assess code style or the severity of an error.</p></div>
         </div>
       </Section>

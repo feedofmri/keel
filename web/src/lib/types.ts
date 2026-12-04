@@ -3,7 +3,7 @@ export interface Me { user: User | null; configured: boolean; installUrl: string
 export type RepoStatus = "new" | "setup_pr_open" | "active" | "paused" | "error";
 export interface RepoSummary { full_name: string; private: boolean; language: string | null; status: RepoStatus; alpha: number; canManage: boolean; installation?: string }
 export interface RepoDetail {
-  full_name: string; status: RepoStatus; alpha: number; method: "crc" | "ltt"; autoMerge: boolean; models: string[];
+  full_name: string; status: RepoStatus; alpha: number; autoMerge: boolean; models: string[];
   ciWorkflow: string | null; setupPr: number | null; activatedAt: string | null; canManage: boolean;
 }
 export interface Run {
@@ -14,7 +14,7 @@ export interface Run {
 }
 export interface RepoPayload { repo: RepoDetail; stats: { runs: number; autoMerged: number; wrong: number; cost: number }; runs: Run[] }
 export interface Detection { language: string; installCommand: string; ciWorkflow: string | null; workflows: string[]; testCommand: string; notes: string[] }
-export interface SetupSettings { alpha: number; method: "crc" | "ltt"; autoMerge: boolean; models: string[]; ciWorkflow: string | null;
+export interface SetupSettings { alpha: number; autoMerge: boolean; models: string[]; ciWorkflow: string | null;
   installCommand: string; secrets: Record<string, string> }
 
 // Cross-repository pages
@@ -44,13 +44,13 @@ export interface Usage {
   byModel: { model: string; candidates: number; cost: number; selected: number }[];
 }
 export interface CalibrationRow {
-  repo: string; status: RepoStatus; alpha: number; method: "crc" | "ltt"; calibration_ref: string; runs: number;
+  repo: string; status: RepoStatus; alpha: number; calibration_ref: string; runs: number;
   auto_merged: number; wrong: number; n_calibration: string | null; guarantee: string | null;
 }
 export interface ActivityEvent { id: number; action: string; detail: Record<string, unknown> | null; at: string; actor: string | null; avatar_url: string | null; repo: string | null }
 export interface SavedKey { name: string; hint: string; updatedAt: string }
 export interface KeysApplied { updated: { repo: string; secrets: string[] }[]; failed: { repo: string; error: string }[] }
-export interface Defaults { alpha: number; method: "crc" | "ltt"; autoMerge: boolean; models: string[] }
+export interface Defaults { alpha: number; autoMerge: boolean; models: string[] }
 export interface Account { user: { login: string; avatar_url: string | null; created_at: string }; sessions: { id: string; created_at: string; expires_at: string; current: boolean }[] }
-export interface SharedCalibrationInfo { available: boolean; ref?: string; n?: number; source?: string }
+export interface SharedCalibrationInfo { available: boolean; ref?: string; n?: number; source?: string; points?: [number, number][] }
 export interface Installation { id: number; account: string; type: string; repositorySelection: string; manageUrl: string }

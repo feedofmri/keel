@@ -55,7 +55,7 @@ def build_pipeline(cfg: KeelConfig, models: list[str], attacker: str | None, tri
     cal = Calibration.load(calibration) if calibration else None
     return Pipeline(gens, attacker=_gen(attacker, cache), triage=_gen(triage, cache),
                     explainer=_gen(explainer, cache), calibration=cal, alpha=cfg.alpha,
-                    method=cfg.method, delta=cfg.delta, fingerprint=fp, allow_stale=allow_stale, log=log)
+                    delta=cfg.delta, fingerprint=fp, allow_stale=allow_stale, log=log)
 
 
 def cmd_repair(a: argparse.Namespace) -> int:
@@ -63,8 +63,6 @@ def cmd_repair(a: argparse.Namespace) -> int:
     cfg = KeelConfig.load(repo)
     if a.alpha is not None:
         cfg.alpha = a.alpha
-    if a.method:
-        cfg.method = a.method
     if a.k:
         cfg.k = a.k
     models = a.models.split(",") if a.models else cfg.models
@@ -161,7 +159,6 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--explainer")
     r.add_argument("--calibration", help="calibration JSON")
     r.add_argument("--alpha", type=float)
-    r.add_argument("--method", choices=["crc", "ltt"])
     r.add_argument("--k", type=int)
     r.add_argument("--task-id")
     r.add_argument("--cache", default=os.environ.get("KEEL_CACHE", ".keel-cache"))

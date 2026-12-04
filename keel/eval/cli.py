@@ -90,6 +90,7 @@ def cmd_analyze(a: argparse.Namespace) -> int:
 
 def cmd_calibrate(a: argparse.Namespace) -> int:
     """Fit the scorer on part of the records and calibrate on the rest, for deployment."""
+    from .. import conformal
     from ..calibration import Calibration, fingerprint
     from .runner import fit_scorer, score_and_select
     recs = []
@@ -113,7 +114,9 @@ def cmd_calibrate(a: argparse.Namespace) -> int:
                     fingerprint=fp, source=",".join(sorted({r["dataset"] for r in recs})),
                     simulated=any(r.get("simulated") for r in recs), task_ids=[s["task_id"] for s in sel])
     c.save(a.out)
-    _log(f"calibration with {c.n} bugs written to {a.out}; threshold at α=10%: {c.threshold(0.1):.4f}")
+    thr = c.threshold(0.1)
+    shown = "none, so nothing auto-merges" if thr == conformal.NEVER else f"{thr:.4f}"
+    _log(f"calibration with {c.n} bugs written to {a.out}; threshold at α=10%: {shown}")
     return 0
 
 

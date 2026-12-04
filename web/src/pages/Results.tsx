@@ -4,21 +4,20 @@ import { NextLinks, Points, Section } from "../components/Page";
 import { Chart } from "../components/Chart";
 import { Segmented } from "../components/Segmented";
 import { useTitle } from "../hooks/useTitle";
-import { crcThreshold, lttThreshold, NEVER, pct, stats } from "../lib/conformal";
+import { lttThreshold, NEVER, pct, stats } from "../lib/conformal";
 import { MODEL_NAMES } from "../lib/format";
 import { useResults, type Results as R } from "../lib/results";
 import { histogram, lineChart, type Series } from "../visuals/charts";
 import "../styles/results.css";
 
 const SERIES: Record<string, { name: string; color: string; width: number }> = {
-  keel_crc: { name: "Keel · CRC", color: "--series-1", width: 2.5 },
-  keel_ltt: { name: "Keel · LTT", color: "--series-2", width: 2.5 },
+  keel_ltt: { name: "Keel", color: "--series-1", width: 2.5 },
   tests_pass: { name: "Merge if tests pass", color: "--series-3", width: 2 },
   self_confidence: { name: "Model self-confidence ≥ 1−α", color: "--series-4", width: 2 },
   uncalibrated_score: { name: "Keel score, no calibration", color: "--series-5", width: 2 },
 };
 const AXIS = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
-type Method = "crc" | "ltt"; type Metric = "risk" | "fdr";
+type Metric = "risk" | "fdr";
 
 function Legend({ items }: { items: Series[] }) {
   return <div className="legend">{items.map(s => <span key={s.key}><i className={s.dash ? "dash" : ""} style={s.dash ? undefined : { background: `var(${s.color})` }} />{s.name}</span>)}</div>;
@@ -28,8 +27,7 @@ export default function Results() {
   useTitle("Keel Results");
   const { data, error } = useResults();
   const [alpha, setAlpha] = useState(0.1);
-  const [method, setMethod] = useState<Method>("crc");
-  const thr = data ? (method === "crc" ? crcThreshold(data.slider.cal, alpha) : lttThreshold(data.slider.cal, alpha, data.evaluation.delta || 0.1)) : NEVER;
+  const thr = data ? lttThreshold(data.slider.cal, alpha, data.evaluation.delta || 0.1) : NEVER;
   return (
     <>
     <div className="page-results">
@@ -38,7 +36,7 @@ export default function Results() {
           <h1 className="h-hero" style={{ margin: "18px 0 12px" }}>Benchmark results</h1>
           <p className="p-large" style={{ margin: "0 0 28px" }}>Select a risk level to see the share of fixes Keel would merge automatically and the observed error rate.</p>
           {error && <div className="banner">Could not load results: {error}</div>}
-          {data ? <Explorer data={data} alpha={alpha} setAlpha={setAlpha} method={method} setMethod={setMethod} thr={thr} />
+          {data ? <Explorer data={data} alpha={alpha} setAlpha={setAlpha} thr={thr} />
             : !error && <p className="muted">Loading results…</p>}
         </section>
         {data && <Details data={data} alpha={alpha} thr={thr} />}
@@ -62,14 +60,14 @@ export default function Results() {
   );
 }
 
-interface ExplorerProps { data: R; alpha: number; setAlpha: (a: number) => void; method: Method; setMethod: (m: Method) => void; thr: number }
+interface ExplorerProps { data: R; alpha: number; setAlpha: (a: number) => void; thr: number }
 
-/** Slider, guarantee switch and the four KPI tiles for one fixed calibration/test split. */
-function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerProps) {
+/** Risk-level slider and the four KPI tiles for one fixed calibration/test split. */
+function Explorer({ data, alpha, setAlpha, thr }: ExplorerProps) {
   const ev = data.evaluation, cal = data.slider.cal, delta = ev.delta || 0.1;
   const st = stats(data.slider.test, thr);
   const near = (f: Metric) => {
-    const rows = ev.methods[`keel_${method}`] || []; let r = rows[0];
+    const rows = ev.methods.keel_ltt || []; let r = rows[0];
     for (const x of rows) if (Math.abs(x.alpha - alpha) < Math.abs(r.alpha - alpha)) r = x;
     return r ? `${pct(r[f], 1)} at α = ${pct(r.alpha)}` : "–";
   };
@@ -81,10 +79,6 @@ function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerPro
           <label htmlFor="alpha"><span>Risk level α</span><span>{pct(alpha)}</span></label>
           <input id="alpha" type="range" min={0.01} max={0.5} step={0.01} value={alpha} onChange={e => setAlpha(+e.target.value)} />
         </div>
-        <div>
-          <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Guarantee</div>
-          <Segmented label="Guarantee" value={method} onChange={setMethod} options={[["crc", "CRC · per bug"], ["ltt", "LTT · per merge"]]} />
-        </div>
       </section>
       <section className="grid tiles" aria-live="polite">
         <div className="card tile"><div className="label">Auto-merge threshold λ̂</div><div className="value">{thr > NEVER ? thr.toFixed(3) : "none"}</div>
@@ -92,33 +86,33 @@ function Explorer({ data, alpha, setAlpha, method, setMethod, thr }: ExplorerPro
         <div className="card tile"><div className="label">Bugs auto-merged</div><div className="value">{pct(st.merge)}</div><div className="sub">{st.k} of {st.n} held-out bugs</div></div>
         <div className="card tile"><div className="label">Incorrect automatic merges</div><div className="value">{pct(st.risk, 1)}</div><div className="sub">this split · mean over splits {near("risk")}</div></div>
         <div className="card tile"><div className="label">Incorrect among merged</div><div className="value">{st.k ? pct(st.fdr, 1) : "–"}</div>
-          <div className="sub">{method === "ltt" ? `bound α w.p. ${pct(1 - delta)} · mean ${near("fdr")}` : `this split · mean ${near("fdr")}`}</div></div>
+          <div className="sub">bound α with probability {pct(1 - delta)} · mean {near("fdr")}</div></div>
       </section>
       <p className="sentence">{thr > NEVER
         ? <>On this split, Keel would merge <b>{st.k}</b> of {st.n} held-out bugs automatically, of which <b>{st.w}</b> would be incorrect. All other bugs would be sent for review with an explanation.</>
         : <>At α = {pct(alpha)}, no threshold can be certified with {cal.length} calibration bugs, so every fix is sent for review.</>}</p>
-      <p className="muted" style={{ fontSize: 13, margin: "6px 0 0" }}>A single split is shown. The bound applies on average across splits, as shown in the charts below.</p>
+      <p className="muted" style={{ fontSize: 13, margin: "6px 0 0" }}>A single split is shown. The bound holds with probability at least {pct(1 - delta)} over the choice of calibration set; the charts below average many splits.</p>
     </>
   );
 }
 
 /** Mean behaviour over many splits, the score histogram, and the model and ablation tables. */
 function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) {
-  const [metric, setMetric] = useState<Metric>("risk");
+  const [metric, setMetric] = useState<Metric>("fdr");
   const ev = data.evaluation, methods = ev.methods;
-  const order = ["keel_crc", "keel_ltt", "tests_pass", "self_confidence", "uncalibrated_score"].filter(k => methods[k]);
+  const order = ["keel_ltt", "tests_pass", "self_confidence", "uncalibrated_score"].filter(k => methods[k]);
   const ser: Series[] = order.map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r[metric]] as [number, number]), label: k.startsWith("keel") ? SERIES[k].name : "" }));
   ser.push({ key: "bound", name: "Guaranteed bound (y = α)", dash: "6 5", width: 1.5, points: ev.alphas.map(x => [x, x] as [number, number]) });
   const ymax = Math.min(1, Math.max(0.5, ...ser.flatMap(s => s.points.map(p => p[1]))) * 1.05);
-  const mser: Series[] = ["keel_crc", "keel_ltt"].filter(k => methods[k]).map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r.merge] as [number, number]), label: SERIES[k].name }));
+  const mser: Series[] = ["keel_ltt"].filter(k => methods[k]).map(k => ({ key: k, ...SERIES[k], points: methods[k].map(r => [r.alpha, r.merge] as [number, number]), label: SERIES[k].name }));
   if (methods.oracle) mser.push({ key: "oracle", name: "Oracle (merges exactly the correct fixes)", dash: "6 5", width: 1.5, points: methods.oracle.map(r => [r.alpha, r.merge] as [number, number]) });
   return (
     <>
       <section className="grid two">
         <div className="card">
-          <p className="chart-title">{metric === "risk" ? "Incorrect automatic merges per bug, compared with the bound" : "Incorrect share of automatic merges, compared with the bound"}</p>
+          <p className="chart-title">{metric === "risk" ? "Incorrect automatic merges as a share of all bugs" : "Incorrect share of automatic merges, compared with the bound"}</p>
           <p className="chart-sub">{data.n_bugs} bugs ({data.datasets.join(", ")}), mean over {ev.n_splits} random calibration/test splits.</p>
-          <div style={{ marginBottom: 8 }}><Segmented label="Error metric" value={metric} onChange={setMetric} options={[["risk", "Per bug"], ["fdr", "Per merge"]]} /></div>
+          <div style={{ marginBottom: 8 }}><Segmented label="Error metric" value={metric} onChange={setMetric} options={[["fdr", "Per merge"], ["risk", "Per bug"]]} /></div>
           <Chart deps={[metric, alpha, data]} draw={h => lineChart(h, ser, { label: "Empirical error versus risk level", xmax: 0.5, ymax, marker: alpha, labelRoom: 84, yticks: AXIS.filter(t => t <= ymax), xticks: AXIS })} />
           <Legend items={ser} />
           <details><summary>Show as table</summary><div className="table-scroll"><table className="data">
@@ -143,6 +137,7 @@ function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) 
         </div>
         <div className="card">
           <p className="chart-title">Meta models compared <span className="muted" style={{ fontWeight: 400 }}>(α = 10%)</span></p>
+          {(data.models || []).every(r => !r.merge_rate) && <p className="chart-sub">No configuration merges anything at α = 10%: the calibration splits are too small for Learn-then-Test to certify a threshold.</p>}
           <div className="table-scroll"><table className="data">
             <thead><tr><th>Models</th><th className="num">Solve@k</th><th className="num">Score AUROC</th><th className="num">Auto-merged</th><th className="num">$ / auto-merge</th></tr></thead>
             <tbody>{(data.models || []).map(r => <tr key={r.models}>

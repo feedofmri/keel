@@ -5,10 +5,9 @@ import { useAsync } from "../../hooks/useAsync";
 import { useRepoName } from "../../hooks/useRepoName";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
-import { crcThreshold, stats } from "../../lib/conformal";
+import { lttThreshold, NEVER, stats } from "../../lib/conformal";
 import { MODEL_NAMES, repoPath } from "../../lib/format";
 import { KEYS } from "../../lib/modelKeys";
-import { useResults } from "../../lib/results";
 import type { RepoDetail, SetupSettings } from "../../lib/types";
 
 const MODELS: [string, string][] = [
@@ -71,14 +70,12 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
   const shared = useAsync(() => api.sharedCalibration(), []);
   const savedList = useAsync(() => api.savedKeys(), []);
   const saved = Object.fromEntries((savedList.data || []).map(k => [k.name, k]));
-  const { data: results } = useResults();
   const [step, setStep] = useState(0);
   const [install, setInstall] = useState("");
   const [ci, setCi] = useState<string>("");
   const [models, setModels] = useState<string[]>(current?.models || ["muse-spark", "muse-spark-open"]);
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [alpha, setAlpha] = useState(current?.alpha ?? 0.1);
-  const [method, setMethod] = useState<"crc" | "ltt">(current?.method || "crc");
   const [autoMerge, setAutoMerge] = useState(current?.autoMerge ?? false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -87,7 +84,7 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
   // A new repository starts from the account defaults (Settings → Defaults).
   useEffect(() => {
     if (current || !defaults.data) return;
-    setAlpha(defaults.data.alpha); setMethod(defaults.data.method); setAutoMerge(defaults.data.autoMerge); setModels(defaults.data.models);
+    setAlpha(defaults.data.alpha); setAutoMerge(defaults.data.autoMerge); setModels(defaults.data.models);
   }, [defaults.data, current]);
   useEffect(() => {
     if (!det.data) return;
@@ -100,14 +97,16 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
     const allowed = new Set(models.flatMap(m => KEYS[m].map(k => k[0])));
     // A blank field with a key saved in Settings → Model keys is filled in by the server from the account.
     const vals = Object.fromEntries(models.flatMap(m => KEYS[m].map(([id, , , def]) => [id, keys[id] ?? (saved[id] ? "" : def)])));
-    return { alpha, method, autoMerge, models, ciWorkflow: ci || null, installCommand: install.trim(),
+    return { alpha, autoMerge, models, ciWorkflow: ci || null, installCommand: install.trim(),
       secrets: Object.fromEntries(Object.entries(vals).filter(([k, v]) => allowed.has(k) && v.trim())) };
   };
+  // Computed from the calibration the setup pull request delivers, with the rule the Action applies.
   const preview = useMemo(() => {
-    if (!results) return null;
-    const thr = crcThreshold(results.slider.cal, alpha);
-    return thr < 0 ? null : Math.round(stats(results.slider.test, thr).merge * 100);
-  }, [results, alpha]);
+    const points = shared.data?.points;
+    if (!points) return null;
+    const thr = lttThreshold(points, alpha);
+    return { n: points.length, under: thr === NEVER ? null : stats(points, thr).k };
+  }, [shared.data, alpha]);
 
   const activate = async () => {
     const s = settings(); setErr("");
@@ -182,16 +181,14 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
 
         {step === 2 && <section className="panel-step on">
           <h2>Risk level</h2>
-          <p className="p-small">Keel merges automatically only below a threshold calibrated so that, on average, no more than α of bugs receive an incorrect merge.</p>
+          <p className="p-small">Keel merges automatically only below a threshold certified with Learn-then-Test: with 90% probability, no more than α of automatic merges are incorrect.</p>
           <div className="alpha-big"><span className="num">{Math.round(alpha * 100)}%</span>
             <input type="range" min={0.02} max={0.3} step={0.01} value={alpha} onChange={e => setAlpha(+e.target.value)} aria-label="Risk level alpha" /></div>
-          <p className="preview">{!results ? "" : preview == null
-            ? "At this level the shared calibration cannot certify a threshold, so every fix would be sent for review."
-            : <>With the shared calibration, Keel would merge approximately <b>{preview}%</b> of fixes automatically and send the remainder for review.</>}</p>
-          <div className="field"><label>Guarantee</label><div className="checks">
-            <label className="check"><input type="radio" name="method" checked={method === "crc"} onChange={() => setMethod("crc")} /><div><b>Per bug (conformal risk control)</b><span>On average, no more than α of bugs receive an incorrect merge. More fixes are merged.</span></div></label>
-            <label className="check"><input type="radio" name="method" checked={method === "ltt"} onChange={() => setMethod("ltt")} /><div><b>Per merge (Learn-then-Test)</b><span>No more than α of merges are incorrect, with 90% confidence. A stricter policy.</span></div></label>
-          </div></div>
+          <p className="preview">{!shared.data ? "" : !preview
+            ? "No shared calibration has been published yet, so every fix would be sent for review."
+            : preview.under == null
+              ? `At this level the shared calibration (${preview.n} held-out bugs) cannot certify a threshold, so every fix would be sent for review.`
+              : <>At this level, <b>{preview.under}</b> of the {preview.n} bugs in the shared calibration fall under the certified threshold. Other fixes are sent for review.</>}</p>
           <div className="field"><label>When a fix is labelled AUTO-MERGE</label><div className="checks">
             <label className="check"><input type="radio" name="merge" checked={!autoMerge} onChange={() => setAutoMerge(false)} /><div><b>Label only</b><span>Keel opens the pull request with the label; a maintainer completes the merge.</span></div></label>
             <label className="check"><input type="radio" name="merge" checked={autoMerge} onChange={() => setAutoMerge(true)} /><div><b>Merge automatically</b><span>Uses GitHub auto-merge, so required checks continue to apply.</span></div></label>
@@ -204,7 +201,7 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
           <p className="p-small">Keel will store the keys as repository secrets and open a single pull request that adds <code>.github/workflows/keel.yml</code> and <code>.keel.toml</code>. Merge it to {current ? "apply the changes" : "go live"}.</p>
           <div className="found">
             <div><div className="k">Models</div><div className="v">{models.map(m => MODEL_NAMES[m]).join(", ") || "none"}</div></div>
-            <div><div className="k">Policy</div><div className="v">α {Math.round(alpha * 100)}% · {method.toUpperCase()} · {autoMerge ? "auto-merge" : "label only"}</div></div>
+            <div><div className="k">Policy</div><div className="v">α {Math.round(alpha * 100)}% · {autoMerge ? "auto-merge" : "label only"}</div></div>
             <div><div className="k">Secrets to store</div><div className="v">{new Set([...Object.keys(settings().secrets),
               ...models.flatMap(m => KEYS[m].map(k => k[0])).filter(id => saved[id])]).size}</div></div>
           </div>

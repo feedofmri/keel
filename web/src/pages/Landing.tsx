@@ -75,13 +75,13 @@ export default function Landing() {
 
       <section className="band inv" id="guarantee" data-dark-zone><div className="wrap">
         <div className="head"><h2 className="h-sec">A statistical guarantee on merge errors</h2>
-          <p className="p-large">You select a risk level α. Keel calibrates its threshold so that incorrect automatic merges stay at or below α.</p></div>
+          <p className="p-large">You select a risk level α. Keel certifies its threshold so that, with 90% probability, no more than α of automatic merges are incorrect.</p></div>
         <div className="g-wrap">
           {guarantee ? <DarkStage draw={guarantee} viewBox="0 0 640 360" className="g-stage" />
             : <div className="stage g-stage dark" />}
           <div className="cols g-cols">
-            <div><h4>Per bug · conformal risk control</h4><div className="f">(Σ wrong·1[s ≤ λ] + 1) / (n + 1) ≤ α</div><p className="p-small">On average, no more than α of bugs receive an incorrect automatic merge.</p></div>
-            <div><h4>Per merge · Learn-then-Test</h4><div className="f">P(Bin(k, α) ≤ w) ≤ δ / |Λ|</div><p className="p-small">With probability at least 1 − δ, no more than α of automatic merges are incorrect.</p></div>
+            <div><h4>Learn-then-Test</h4><div className="f">P(Bin(k, α) ≤ w) ≤ δ / |Λ|</div><p className="p-small">With probability at least 1 − δ, no more than α of automatic merges are incorrect.</p></div>
+            <div><h4>Evidence first</h4><div className="f">(1 − α)ᵏ ≤ δ / |Λ|</div><p className="p-small">Certifying α = 10% takes at least 49 calibration bugs under the threshold with none incorrect. Until then, nothing merges.</p></div>
           </div>
         </div>
         <p className="fine">The guarantee assumes that new bugs are comparable to the calibration set. Without calibration data, Keel does not merge automatically.</p>

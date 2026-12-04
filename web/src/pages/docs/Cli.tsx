@@ -20,7 +20,7 @@ keel --help`}</Code>
         ["--attacker NAME / --no-attack", "Model for adversarial tests, or turn attacks off."],
         ["--triage NAME / --explainer NAME", "Optional triage and explanation models."],
         ["--calibration FILE", "Calibration JSON. --allow-stale accepts a different fingerprint."],
-        ["--alpha / --method / --k", "Override the decision settings."],
+        ["--alpha / --k", "Override the decision settings."],
         ["--json FILE / --body FILE", "Write the full report as JSON, or the PR body as Markdown."],
         ["--apply", "Apply the selected patch to the repository."],
         ["--cache DIR", "Model response cache (default .keel-cache; empty to disable)."],

@@ -73,12 +73,12 @@ export default function HowItWorks() {
           <div className="pr-mock">
             <div className="bar"><span className="pill auto"><span className="dot" />AUTO-MERGE</span><b>Keel fix for 1 failing test</b><span className="muted">#41</span></div>
             <div className="body">
-              <div><h5>Decision</h5>The risk score of 0.001 is below the calibrated threshold of 0.375 at α = 10%.</div>
+              <div><h5>Decision</h5>The risk score of 0.001 is below the calibrated threshold of 0.400 at α = 10%.</div>
               <div><h5>Why</h5><ul><li>passes 100% of the adversarial tests written by Muse Spark</li><li>the other Meta model independently reached the same behaviour</li></ul></div>
               <div><h5>Candidates</h5>
                 <table><thead><tr><th>candidate</th><th>risk</th><th>attacks</th></tr></thead>
                   <tbody><tr><td>muse-spark#0 ✓</td><td>0.001</td><td>6/6</td></tr><tr><td>spark-open#4</td><td>0.001</td><td>6/6</td></tr><tr><td>spark-open#1</td><td>0.939</td><td>3/6</td></tr></tbody></table></div>
-              <div className="muted" style={{ fontSize: 12.5 }}>Guarantee: on average, no more than 10% of bugs receive an incorrect automatic merge, assuming new bugs are comparable to the calibration set.</div>
+              <div className="muted" style={{ fontSize: 12.5 }}>Guarantee: with 90% probability, no more than 10% of automatic merges are incorrect, assuming new bugs are comparable to the calibration set.</div>
             </div>
           </div>
         </div>

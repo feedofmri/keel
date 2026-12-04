@@ -354,8 +354,8 @@
   "tests/test_pricing.py::test_ten_percent_discount"
  ],
  "finished_at": "2026-10-29T12:06:00+00:00",
- "guarantee": "Conformal risk control on 0 held-out bugs: in expectation, at most 10% of bugs end up with a wrong patch auto-merged.",
- "method": "crc",
+ "guarantee": "Learn-then-Test on 0 held-out bugs: with probability at least 90%, at most 10% of auto-merged patches are wrong.",
+ "method": "ltt",
  "n_calibration": 0,
  "n_candidates": 10,
  "pr_number": 41,

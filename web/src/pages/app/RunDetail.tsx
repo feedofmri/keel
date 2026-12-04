@@ -38,7 +38,7 @@ export default function RunDetail() {
 
       <div className="kpis k5">
         <div><div className="k">Risk score</div><div className="v">{fmt(r.selected_score)}</div><div className="s">selected candidate</div></div>
-        <div><div className="k">Threshold λ̂</div><div className="v">{fmt(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} · {(rep.method || "crc").toUpperCase()}</div></div>
+        <div><div className="k">Threshold λ̂</div><div className="v">{fmt(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} {rep.method ? " · " + rep.method.toUpperCase() : ""}</div></div>
         <div><div className="k">Candidates</div><div className="v">{r.n_candidates ?? "–"}</div><div className="s">{cands.length ? `${cands.filter(c => !c.gates.length).length} passed the gates` : "details not stored"}</div></div>
         <div><div className="k">Model cost</div><div className="v">${fmt(r.cost_usd, 3)}</div><div className="s">this run</div></div>
         <div><div className="k">Duration</div><div className="v">{secs == null ? "–" : secs < 90 ? `${Math.round(secs)}s` : `${Math.round(secs / 60)}m`}</div><div className="s">on your runner</div></div>

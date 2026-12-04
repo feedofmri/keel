@@ -107,8 +107,6 @@ def cmd_action(a: argparse.Namespace) -> int:
     env = os.environ.get
     if env("KEEL_INPUT_ALPHA"):
         cfg.alpha = float(env("KEEL_INPUT_ALPHA"))
-    if env("KEEL_INPUT_METHOD"):
-        cfg.method = env("KEEL_INPUT_METHOD")
     if env("KEEL_INPUT_K"):
         cfg.k = int(env("KEEL_INPUT_K"))
     models = env("KEEL_INPUT_MODELS", "").split(",") if env("KEEL_INPUT_MODELS") else cfg.models
@@ -158,7 +156,7 @@ def cmd_action(a: argparse.Namespace) -> int:
         _log(f"could not push {branch}: {r.stderr.strip()}")
         return 1
     for name, color in cfg.labels.items():
-        gh.ensure_label(name, color, "Set by Keel (conformal risk control)")
+        gh.ensure_label(name, color, "Set by Keel (Learn-then-Test)")
     title = f"[{label}] Keel fix for {len(report.task.failing_tests)} failing test(s)"
     pr = gh.create_pr(branch, trig.base_branch, title, body)
     gh.add_labels(pr["number"], [label])

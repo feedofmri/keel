@@ -24,96 +24,6 @@
   "n_bugs": 40,
   "auroc": 1.0,
   "methods": {
-   "keel_crc": [
-    {
-     "alpha": 0.05,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.0,
-     "merge_sd": 0.0,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.1,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.15,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.2,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.25,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.3,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.4,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    },
-    {
-     "alpha": 0.5,
-     "risk": 0.0,
-     "risk_sd": 0.0,
-     "fdr": 0.0,
-     "fdr_sd": 0.0,
-     "merge": 0.9764285714285714,
-     "merge_sd": 0.03367090545053831,
-     "viol_risk": 0.0,
-     "viol_fdr": 0.0
-    }
-   ],
    "keel_ltt": [
     {
      "alpha": 0.05,
@@ -717,52 +627,52 @@
    "models": "muse-spark",
    "solve_at_k": 0.975,
    "auroc": 1.0,
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "cost_per_bug": 0.037679950000000004,
-   "cost_per_auto_merge": 0.038226036231884065
+   "cost_per_auto_merge": null
   }
  ],
  "ablations": [
   {
    "removed": "(none)",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "adversarial_tests",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "self_consistency",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "diff_size_locality",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "static_analysis",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "open_weights_uncertainty",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   },
   {
    "removed": "self_confidence",
-   "merge_rate": 0.9857142857142857,
+   "merge_rate": 0.0,
    "risk": 0.0,
    "auroc": 1.0
   }

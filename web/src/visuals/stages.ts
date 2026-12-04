@@ -83,7 +83,7 @@ export const drawDecide: StageDraw = s => {
   text(s, { x: 660, y: 192, "text-anchor": "end", "font-size": 11, fill: C.sig }, "calibrated at α = 10%");
 };
 
-// Guarantee: empirical error of Keel and two naive rules against the y = α bound.
+// Guarantee: share of merged patches that are wrong, for Keel and two naive rules, against the y = α bound.
 export const drawGuarantee = (d: Results): StageDraw => svg => {
   const m = d.evaluation.methods, al = d.evaluation.alphas;
   const Wc = 640, Hc = 360, L = 36, R = 120, T0 = 8, B0 = 28;
@@ -98,11 +98,11 @@ export const drawGuarantee = (d: Results): StageDraw => svg => {
     { name: "bound", color: C.ink2, dash: "4 6", w: 1.2, pts: al.map(a => [a, a]) },
     { k: "tests_pass", name: "tests pass", color: "#fb7a55", w: 1.6 },
     { k: "self_confidence", name: "self-confidence", color: C.amb, w: 1.6 },
-    { k: "keel_crc", name: "Keel", color: C.sig, w: 2.4, glow: true },
+    { k: "keel_ltt", name: "Keel", color: C.sig, w: 2.4, glow: true },
   ];
   const labels: { y: number; name: string; color: string }[] = [];
   series.forEach((s, i) => {
-    const pts = s.pts || (m[s.k!] || []).map(r => [r.alpha, r.risk]); if (!pts.length) return;
+    const pts = s.pts || (m[s.k!] || []).map(r => [r.alpha, r.fdr]); if (!pts.length) return;
     const dd = pts.map((q, j) => (j ? "L" : "M") + X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1)).join("");
     if (s.glow) mk(svg, "path", { d: dd, fill: "none", stroke: s.color, "stroke-width": 8, opacity: .25, filter: `url(#${g})`, class: "gline", style: `animation-delay:${i * .2}s` });
     const p = mk(svg, "path", { d: dd, fill: "none", stroke: s.color, "stroke-width": s.w, "stroke-linecap": "round", "stroke-linejoin": "round", class: s.dash ? "" : "gline" });

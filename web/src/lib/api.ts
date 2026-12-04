@@ -52,7 +52,7 @@ export const api = {
       await sleep(700);
       const st = demoState();
       if (st.statuses[full] === "new") st.statuses[full] = "setup_pr_open";
-      st.settings[full] = { alpha: s.alpha, method: s.method, autoMerge: s.autoMerge, models: s.models, ciWorkflow: s.ciWorkflow };
+      st.settings[full] = { alpha: s.alpha, autoMerge: s.autoMerge, models: s.models, ciWorkflow: s.ciWorkflow };
       saveDemo(st); logDemo("setup_pr", full, { pr: 2, secrets: Object.keys(s.secrets) });
       const fromAccount = st.keys.map(k => k.name).filter(n => !(n in s.secrets) && s.models.some(m => n.startsWith(KEY_PREFIX[m])));
       return { pr: { number: 2, url: "https://github.com/feedofmri/keel/pulls" }, secretsStored: [...Object.keys(s.secrets), ...fromAccount], fromAccount };
