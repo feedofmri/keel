@@ -41,7 +41,7 @@ export default function Landing() {
           <h1 className="h-hero">Automated code repair with a <span className="sig">calibrated error rate</span></h1>
           <p className="p-large">Keel repairs failing tests and approves only the fixes that meet the risk level you set.</p>
           <div className="ctas"><GetStarted /><Link className="btn" to="/results">View results</Link></div>
-          <HeroSea data={data} />
+          <HeroSea />
         </div></section>
       </div>
 

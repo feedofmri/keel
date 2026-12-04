@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { lttThreshold, pct, stats } from "../lib/conformal";
-import type { Results } from "../lib/results";
+import { useHeroIllustration } from "../lib/results";
 import { createSea, type Sea } from "../visuals/sea";
 
 /** The hero's interactive sea plus the risk-level strip under it. */
-export function HeroSea({ data }: { data: Results | null }) {
+export function HeroSea() {
+  const data = useHeroIllustration();
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), sea = useRef<Sea | null>(null);
-  const [alpha, setAlpha] = useState(0.1);
-  const cal = data?.slider.cal, test = data?.slider.test;
+  const [alpha, setAlpha] = useState(0.2);
+  const cal = data?.cal, test = data?.test;
   const thr = useMemo(() => (cal ? lttThreshold(cal, alpha) : -1), [cal, alpha]);
   const st = test ? stats(test, thr) : null;
-  const shared = test && test.length > 1 && new Set(test.map(p => p[0])).size === 1 ? test[0][0] : null;
 
   // Dragging reports a score; pick the risk level whose threshold lands closest to it.
   const calRef = useRef(cal); calRef.current = cal;
@@ -30,7 +30,7 @@ export function HeroSea({ data }: { data: Results | null }) {
   return (
     <>
       <div className="stage-hero" ref={host}>
-        <canvas ref={canvas} aria-label="Bright marks are held-out bugs. Marks below the keel line auto-merge. Drag vertically to move the line." />
+        <canvas ref={canvas} aria-label="Each bright mark is a simulated bug, placed by its risk score. Marks below the keel line auto-merge. Drag vertically to move the line." />
         <span className="hint">Drag to adjust the threshold</span>
       </div>
       <div className="strip">
@@ -43,10 +43,9 @@ export function HeroSea({ data }: { data: Results | null }) {
         <div><div className="lab">Incorrect merges</div><div className="num">{st ? st.w : "–"}</div></div>
       </div>
       {data && <p className="note">
-        {data.simulated ? "This preview uses simulated evaluation data until benchmark results are published. " : `${test!.length} held-out bugs from ${data.datasets.join(" + ")}, each drawn as several marks. `}
-        {shared !== null ? `All share a risk score of ${shared.toFixed(3)}, so the marks are scattered to show them. ` : ""}
-        {thr < 0 && cal ? `At α = ${pct(alpha)}, ${cal.length} calibration bugs are too few to certify a threshold, so nothing merges. ` : ""}
-        <Link to="/results">Details</Link></p>}
+        An illustration with {test!.length} simulated bugs, not benchmark results.{" "}
+        {thr < 0 ? `At α = ${pct(alpha)} no threshold can be certified, so nothing merges. ` : ""}
+        <Link to="/results">See the real benchmark results</Link></p>}
     </>
   );
 }

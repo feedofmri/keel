@@ -7,9 +7,7 @@ import { RAMP } from "./halftoneLogo";
 // the pointer so the page can pick the matching risk level.
 const AMB = ["#1a1610","#2a2114","#3a2c17","#4c381a","#5e451c","#72521e","#866020","#9c6e22"];
 const PITCH = 9;
-// `depth` and `y` are for bugs that share a score: placed by score alone they would stack into one line,
-// so they are scattered through the water on their side of the keel line instead.
-interface Mark { s: number; wrong: boolean; x: number; sp: number; jy: number; ph: number; depth: number | null; y?: number }
+interface Mark { s: number; wrong: boolean; x: number; sp: number; jy: number; ph: number }
 const rgb = (h: string) => { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 
 export interface Sea { setTest(test: Point[]): void; setThreshold(thr: number): void; destroy(): void }
@@ -79,17 +77,9 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
     ctx.globalCompositeOperation = "lighter";
     for (const m of marks) {
       if (!reduce) { m.x += m.sp * 25; if (m.x > 1.04) m.x -= 1.08; }
-      const below = thr >= 0 && m.s <= thr;
-      let base = yOf(m.s) + m.jy * 0.4;
-      if (m.depth !== null) {
-        const top = below ? yOf(thr) + 22 : 36, bottom = !below && thr >= 0 ? yOf(thr) - 22 : H - 56;
-        const target = top + m.depth * Math.max(0, bottom - top);
-        m.y = m.y === undefined || reduce ? target : m.y + (target - m.y) * 0.08;
-        base = m.y;
-      }
-      const x = m.x * W, y = base + Math.sin(t * 0.9 + m.ph) * 1.4;
+      const x = m.x * W, y = yOf(m.s) + m.jy * 0.4 + Math.sin(t * 0.9 + m.ph) * 1.4;
       if (Math.hypot(x - cx, y - cy) / maxd > ease) continue;
-      const big = 0.55 + 0.45 * (y / H);
+      const below = thr >= 0 && m.s <= thr, big = 0.55 + 0.45 * (y / H);
       const spr = below ? sprite("#43e8c4", 14) : sprite("#f2b45a", 10), s = (below ? 28 : 20) * big;
       ctx.globalAlpha = below ? 0.95 : 0.55; ctx.drawImage(spr, x - s / 2, y - s / 2, s, s);
       ctx.globalAlpha = 1; ctx.fillStyle = below ? "#d9fff4" : "#ffe2b0"; ctx.fillRect(x - 1.2 * big, y - 1.2 * big, 2.4 * big, 2.4 * big);
@@ -131,11 +121,8 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
     setTest(test) {
       marks = [];
       const reps = Math.max(1, Math.round(150 / Math.max(1, test.length)));
-      const count = new Map<number, number>();
-      test.forEach(p => count.set(p[0], (count.get(p[0]) || 0) + 1));
       test.forEach(p => { if (p[2] || p[0] >= 1) return; for (let r = 0; r < reps; r++)
-        marks.push({ s: p[0], wrong: !!p[1], x: Math.random(), sp: 0.000006 + Math.random() * 0.000012, jy: (Math.random() - .5) * 14, ph: Math.random() * 6.28,
-          depth: count.get(p[0])! > 1 ? Math.random() : null }); });
+        marks.push({ s: p[0], wrong: !!p[1], x: Math.random(), sp: 0.000006 + Math.random() * 0.000012, jy: (Math.random() - .5) * 14, ph: Math.random() * 6.28 }); });
     },
     setThreshold(t) { thr = t; },
     destroy() {
