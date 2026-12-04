@@ -15,13 +15,6 @@ let cache: Promise<Results> | null = null;
 export function loadResults(): Promise<Results> {
   return (cache ||= fetch(asset("data/results.json")).then(r => { if (!r.ok) throw new Error("results not found"); return r.json(); }));
 }
-/** Simulated bugs with a spread of risk scores, for the home page's interactive illustration only. The
- *  benchmark bugs in results.json currently all share one score, which leaves nothing for a slider to move. */
-export function useHeroIllustration() {
-  const [data, setData] = useState<{ cal: Point[]; test: Point[] } | null>(null);
-  useEffect(() => { fetch(asset("data/hero-illustration.json")).then(r => (r.ok ? r.json() : null)).then(setData).catch(() => setData(null)); }, []);
-  return data;
-}
 export function useResults() {
   const [data, setData] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
