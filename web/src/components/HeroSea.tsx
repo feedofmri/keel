@@ -4,8 +4,6 @@ import { lttThreshold, pct, stats } from "../lib/conformal";
 import type { Results } from "../lib/results";
 import { createSea, type Sea } from "../visuals/sea";
 
-const DATASETS: Record<string, string> = { quixbugs: "QuixBugs", "swebench-lite": "SWE-bench Lite" };
-
 /** The hero's interactive sea plus the risk-level strip under it. */
 export function HeroSea({ data }: { data: Results | null }) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), sea = useRef<Sea | null>(null);
@@ -13,7 +11,6 @@ export function HeroSea({ data }: { data: Results | null }) {
   const cal = data?.slider.cal, test = data?.slider.test;
   const thr = useMemo(() => (cal ? lttThreshold(cal, alpha) : -1), [cal, alpha]);
   const st = test ? stats(test, thr) : null;
-  // With one shared score there is no risk axis to show, only which side of the line a bug is on.
   const shared = test && test.length > 1 && new Set(test.map(p => p[0])).size === 1 ? test[0][0] : null;
 
   // Dragging reports a score; pick the risk level whose threshold lands closest to it.
@@ -33,9 +30,8 @@ export function HeroSea({ data }: { data: Results | null }) {
   return (
     <>
       <div className="stage-hero" ref={host}>
-        <canvas ref={canvas} aria-label="Each bright mark is a held-out bug. Marks below the keel line auto-merge; marks above it go to review. The slider below sets the risk level." />
-        {shared === null && <><span className="axis top">higher risk</span><span className="axis bottom">lower risk</span></>}
-        <span className="hint">Drag to move the line</span>
+        <canvas ref={canvas} aria-label="Bright marks are held-out bugs. Marks below the keel line auto-merge. Drag vertically to move the line." />
+        <span className="hint">Drag to adjust the threshold</span>
       </div>
       <div className="strip">
         <div className="slider">
@@ -47,9 +43,8 @@ export function HeroSea({ data }: { data: Results | null }) {
         <div><div className="lab">Incorrect merges</div><div className="num">{st ? st.w : "–"}</div></div>
       </div>
       {data && <p className="note">
-        {data.simulated ? "This preview uses simulated evaluation data until benchmark results are published. "
-          : `Each mark is one of ${test!.length} held-out bugs from ${data.datasets.map(d => DATASETS[d] || d).join(" and ")}. `}
-        {shared !== null ? `All share a risk score of ${shared.toFixed(3)}, so their height is spread to keep them visible. ` : ""}
+        {data.simulated ? "This preview uses simulated evaluation data until benchmark results are published. " : `${test!.length} held-out bugs from ${data.datasets.join(" + ")}, each drawn as several marks. `}
+        {shared !== null ? `All share a risk score of ${shared.toFixed(3)}, so the marks are scattered to show them. ` : ""}
         {thr < 0 && cal ? `At α = ${pct(alpha)}, ${cal.length} calibration bugs are too few to certify a threshold, so nothing merges. ` : ""}
         <Link to="/results">Details</Link></p>}
     </>

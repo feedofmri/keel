@@ -7,9 +7,9 @@ import { RAMP } from "./halftoneLogo";
 // the pointer so the page can pick the matching risk level.
 const AMB = ["#1a1610","#2a2114","#3a2c17","#4c381a","#5e451c","#72521e","#866020","#9c6e22"];
 const PITCH = 9;
-// `depth` is set for bugs that share a score: plotted by score alone they would stack into one line.
-interface Mark { s: number; wrong: boolean; x: number; depth: number | null; ph: number }
-const DRIFT = 0.00028; // share of the width per frame; the same for every mark, so they stay evenly spaced
+// `depth` and `y` are for bugs that share a score: placed by score alone they would stack into one line,
+// so they are scattered through the water on their side of the keel line instead.
+interface Mark { s: number; wrong: boolean; x: number; sp: number; jy: number; ph: number; depth: number | null; y?: number }
 const rgb = (h: string) => { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 
 export interface Sea { setTest(test: Point[]): void; setThreshold(thr: number): void; destroy(): void }
@@ -47,7 +47,7 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
     const t = now / 1000, intro = reduce ? 1 : Math.min(1, (now - started) / 1600), ease = 1 - Math.pow(1 - intro, 3);
     pxs += (px - pxs) * 0.08;
     lineS += ((thr < 0 ? -0.04 : thr) - lineS) * (reduce ? 1 : 0.12);
-    const ly = thr < 0 ? H : yOf(lineS); // with no threshold the whole sea is above the line
+    const ly = thr < 0 ? H - 30 : yOf(lineS);
     ctx.clearRect(0, 0, W, H);
 
     // halftone field, batched by tone
@@ -75,41 +75,41 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
     });
     drawB(abuckets, AMB, 0.9); drawB(buckets, RAMP, 1);
 
-    // data marks (additive glow): one per held-out bug
+    // data marks (additive glow)
     ctx.globalCompositeOperation = "lighter";
     for (const m of marks) {
-      if (!reduce) m.x = (m.x + DRIFT) % 1;
-      const x = (0.04 + 0.92 * m.x) * W, below = thr >= 0 && m.s <= thr;
-      let y = m.depth === null ? yOf(m.s) : H * (0.14 + 0.68 * m.depth);
-      // A spread-out mark never crosses to the wrong side of the line.
-      if (m.depth !== null && thr >= 0) y = below ? Math.max(y, ly + 18) : Math.min(y, ly - 18);
-      y += Math.sin(t * 0.9 + m.ph) * 3;
-      if (Math.hypot(x - cx, y - cy) / maxd > ease) continue;
-      const edge = Math.min(1, m.x / 0.05, (1 - m.x) / 0.05), big = 0.65 + 0.55 * (y / H);
-      const spr = below ? sprite("#43e8c4", 22) : sprite("#f2b45a", 20), s = (below ? 44 : 40) * big;
-      ctx.globalAlpha = 0.9 * edge; ctx.drawImage(spr, x - s / 2, y - s / 2, s, s);
-      ctx.globalAlpha = edge; ctx.fillStyle = below ? "#d9fff4" : "#ffe2b0";
-      ctx.beginPath(); ctx.arc(x, y, 3 * big, 0, 6.283); ctx.fill();
-      if (below && m.wrong) {
-        ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = "#ff6b5e"; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(x, y, 8.5 + Math.sin(t * 3 + m.ph) * 0.8, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = "lighter";
+      if (!reduce) { m.x += m.sp * 25; if (m.x > 1.04) m.x -= 1.08; }
+      const below = thr >= 0 && m.s <= thr;
+      let base = yOf(m.s) + m.jy * 0.4;
+      if (m.depth !== null) {
+        const top = below ? yOf(thr) + 22 : 36, bottom = !below && thr >= 0 ? yOf(thr) - 22 : H - 56;
+        const target = top + m.depth * Math.max(0, bottom - top);
+        m.y = m.y === undefined || reduce ? target : m.y + (target - m.y) * 0.08;
+        base = m.y;
       }
-      ctx.globalAlpha = 1;
+      const x = m.x * W, y = base + Math.sin(t * 0.9 + m.ph) * 1.4;
+      if (Math.hypot(x - cx, y - cy) / maxd > ease) continue;
+      const big = 0.55 + 0.45 * (y / H);
+      const spr = below ? sprite("#43e8c4", 14) : sprite("#f2b45a", 10), s = (below ? 28 : 20) * big;
+      ctx.globalAlpha = below ? 0.95 : 0.55; ctx.drawImage(spr, x - s / 2, y - s / 2, s, s);
+      ctx.globalAlpha = 1; ctx.fillStyle = below ? "#d9fff4" : "#ffe2b0"; ctx.fillRect(x - 1.2 * big, y - 1.2 * big, 2.4 * big, 2.4 * big);
+      if (below && m.wrong) {
+        ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = "#ff6b5e"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, 6 * big + Math.sin(t * 3 + m.ph) * 0.8, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = "lighter";
+      }
     }
-    // the keel line, drawn only when a threshold has been certified
-    if (thr >= 0) {
-      const lg = ctx.createLinearGradient(0, 0, W, 0);
-      lg.addColorStop(0, "rgba(67,232,196,0)"); lg.addColorStop(.15, "rgba(67,232,196,.9)"); lg.addColorStop(.85, "rgba(67,232,196,.9)"); lg.addColorStop(1, "rgba(67,232,196,0)");
-      ctx.strokeStyle = lg; ctx.lineWidth = 1.5; ctx.globalAlpha = ease;
-      ctx.beginPath(); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, ly + Math.sin(x / 80 + t * 1.3) * 1.1); ctx.stroke();
-      ctx.lineWidth = 8; ctx.globalAlpha = 0.12 * ease; ctx.stroke();
-    }
+    // the keel line
+    const lg = ctx.createLinearGradient(0, 0, W, 0);
+    lg.addColorStop(0, "rgba(67,232,196,0)"); lg.addColorStop(.15, "rgba(67,232,196,.9)"); lg.addColorStop(.85, "rgba(67,232,196,.9)"); lg.addColorStop(1, "rgba(67,232,196,0)");
+    ctx.strokeStyle = lg; ctx.lineWidth = 1.5; ctx.globalAlpha = ease;
+    ctx.beginPath(); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, ly + Math.sin(x / 80 + t * 1.3) * 1.1); ctx.stroke();
+    ctx.lineWidth = 8; ctx.globalAlpha = 0.12 * ease; ctx.stroke();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    const label = thr >= 0 ? `threshold ${thr.toFixed(3)}` : W < 520 ? "no threshold · all to review" : "no threshold certified · all fixes to review";
+    const label = thr < 0 ? "no threshold certified · all fixes to review" : `threshold ${thr.toFixed(3)}`;
     ctx.font = "400 12px JetBrains Mono, monospace"; const tw = ctx.measureText(label).width;
-    const lx = W / 2 - tw / 2, lyy = thr >= 0 ? Math.max(50, ly - 18) : H - 22;
-    ctx.fillStyle = "rgba(5,9,9,.85)"; roundRect(lx - 11, lyy - 14, tw + 22, 22, 11); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1; ctx.stroke();
+    const lx = W / 2 - tw / 2, lyy = Math.max(26, ly - 16);
+    ctx.fillStyle = "rgba(5,9,9,.78)"; roundRect(lx - 10, lyy - 14, tw + 20, 21, 10.5); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = "#e2e8e6"; ctx.fillText(label, lx, lyy + 1);
   }
 
@@ -129,12 +129,13 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
 
   return {
     setTest(test) {
-      // A patch that failed a gate can never merge, so it sits at the top of the risk axis.
-      const n = test.length, scores = test.map(p => (p[2] ? 1 : p[0])), count = new Map<number, number>();
-      scores.forEach(s => count.set(s, (count.get(s) || 0) + 1));
-      const spread = (i: number, step: number) => (i * step + 0.5) % 1; // even, unordered, the same on every visit
-      marks = test.map((p, i) => ({ s: scores[i], wrong: !!p[1], x: (i + 0.2 + 0.6 * spread(i, 0.755)) / n,
-        depth: count.get(scores[i])! > 1 ? spread(i, 0.618) : null, ph: i * 1.7 }));
+      marks = [];
+      const reps = Math.max(1, Math.round(150 / Math.max(1, test.length)));
+      const count = new Map<number, number>();
+      test.forEach(p => count.set(p[0], (count.get(p[0]) || 0) + 1));
+      test.forEach(p => { if (p[2] || p[0] >= 1) return; for (let r = 0; r < reps; r++)
+        marks.push({ s: p[0], wrong: !!p[1], x: Math.random(), sp: 0.000006 + Math.random() * 0.000012, jy: (Math.random() - .5) * 14, ph: Math.random() * 6.28,
+          depth: count.get(p[0])! > 1 ? Math.random() : null }); });
     },
     setThreshold(t) { thr = t; },
     destroy() {
