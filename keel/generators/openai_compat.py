@@ -87,12 +87,14 @@ class OpenAICompatGenerator:
         self.max_retries = max_retries
 
     def _body(self, messages: list[Message], temperature: float, seed: int, max_tokens: int,
-              logprobs: bool) -> dict:
+              logprobs: bool, reasoning_effort: str = "") -> dict:
         body = {"model": self.profile.model, "messages": messages, "temperature": temperature,
                 "max_tokens": max_tokens, "seed": seed}
         if logprobs:
             body["logprobs"] = True
         body.update(self.profile.extra_body)
+        if reasoning_effort:  # a per-call override wins over the profile's extra body
+            body["reasoning_effort"] = reasoning_effort
         return body
 
     def _cache_path(self, body: dict) -> Path | None:
@@ -140,15 +142,17 @@ class OpenAICompatGenerator:
         cost = pt / 1e6 * self.profile.price_in_per_m + ct / 1e6 * self.profile.price_out_per_m
         return Completion(text=text, prompt_tokens=pt, completion_tokens=ct, reasoning_tokens=reasoning_tokens,
                           mean_logprob=(sum(vals) / len(vals)) if vals else None,
-                          min_logprob=min(vals) if vals else None, cost_usd=cost, latency_s=latency)
+                          min_logprob=min(vals) if vals else None, cost_usd=cost, latency_s=latency,
+                          finish_reason=choice.get("finish_reason") or "")
 
     def complete(self, messages: list[Message], n: int = 1, temperature: float = 0.8,
-                 seed: int = 0, max_tokens: int = 4096) -> list[Completion]:
+                 seed: int = 0, max_tokens: int = 4096, reasoning_effort: str = "") -> list[Completion]:
         if not self.profile.configured:
             raise RuntimeError(f"model profile {self.name!r} is not configured (see NEEDS_FROM_YOU.md)")
         out: list[Completion] = []
         for i in range(n):
-            body = self._body(messages, temperature, seed + i, max_tokens, self.profile.logprobs)
+            body = self._body(messages, temperature, seed + i, max_tokens, self.profile.logprobs,
+                              reasoning_effort)
             cp = self._cache_path(body)
             if cp and cp.exists():
                 data = json.loads(cp.read_text(encoding="utf-8"))
