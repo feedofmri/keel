@@ -28,6 +28,7 @@ FEATURE_GROUPS = {
 class SplitResult:
     cal: list[tuple[float, bool]]
     test: list[dict]  # selected candidate per test bug: {"score", "wrong", "gates", "features"}
+    fitted: bool = False  # False when this split had nothing to fit from and used the hand-set weights
 
 
 def score_and_select(records: list[dict], scorer: Scorer) -> list[dict]:
@@ -56,6 +57,8 @@ def fit_scorer(records: list[dict], features: list[str] | None = None) -> Scorer
             if not c["gates"]:
                 X.append(c["features"])
                 y.append(0 if c["wrong"] else 1)
+    if len(set(y)) < 2:
+        return Scorer.prior(feats)  # every patch that passed the gates has the same outcome: nothing to learn
     scorer = Scorer(feature_names=feats, weights=[0.0] * len(feats), means=[0.0] * len(feats),
                     stds=[1.0] * len(feats))
     return scorer.fit(X, y)
@@ -74,7 +77,8 @@ def run_split(records: list[dict], rng: random.Random, features: list[str] | Non
     fit, cal, test = split(records, rng)
     scorer = fit_scorer(fit, features)
     cal_sel = score_and_select(cal, scorer)
-    return SplitResult(cal=[(x["score"], x["wrong"]) for x in cal_sel], test=score_and_select(test, scorer))
+    return SplitResult(cal=[(x["score"], x["wrong"]) for x in cal_sel], test=score_and_select(test, scorer),
+                       fitted=scorer.fitted)
 
 
 def _mean_sd(xs: list[float]) -> tuple[float, float]:
@@ -101,6 +105,7 @@ def evaluate(records: list[dict], alphas: list[float] | None = None, n_splits: i
     rng = random.Random(seed)
     acc: dict[str, dict[float, dict[str, list[float]]]] = {}
     aucs: list[float] = []
+    fitted = 0
 
     def add(method: str, alpha: float, merged: list[bool], test: list[dict]) -> None:
         n = len(test)
@@ -116,6 +121,7 @@ def evaluate(records: list[dict], alphas: list[float] | None = None, n_splits: i
 
     for _ in range(n_splits):
         sr = run_split(records, rng, features)
+        fitted += sr.fitted
         cs, cw = [s for s, _ in sr.cal], [w for _, w in sr.cal]
         aucs.append(auroc([t["score"] for t in sr.test], [t["wrong"] for t in sr.test]))
         for alpha in alphas:
@@ -137,7 +143,7 @@ def evaluate(records: list[dict], alphas: list[float] | None = None, n_splits: i
                                     "merge": mm, "merge_sd": msd, "viol_risk": sum(s["viol_risk"]) / n_splits,
                                     "viol_fdr": sum(s["viol_fdr"]) / n_splits})
     finite = [a for a in aucs if not math.isnan(a)]
-    return {"alphas": alphas, "n_splits": n_splits, "delta": delta, "n_bugs": len(records),
+    return {"alphas": alphas, "n_splits": n_splits, "delta": delta, "n_bugs": len(records), "fitted_splits": fitted,
             "auroc": _mean_sd(finite)[0] if finite else None, "methods": summary}
 
 

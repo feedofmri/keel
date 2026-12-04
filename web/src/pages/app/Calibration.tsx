@@ -18,7 +18,7 @@ export default function Calibration() {
       <div className="grid2">
         <div className="panel-box">
           <h3>Shared calibration · shared-v1</h3>
-          <p className="p-small">{shared ? (shared.simulated ? <>{shared.slider.cal.length} calibration bugs of simulated preview data, until the QuixBugs and SWE-bench Lite runs finish.</>
+          <p className="p-small">{shared ? (shared.simulated ? <>{shared.slider.cal.length} calibration bugs of simulated data.</>
             : <>{shared.slider.cal.length} calibration bugs from {shared.datasets.join(" + ")}.</>) : "Loading…"}</p>
           <p className="p-small" style={{ marginTop: 8 }}>New repositories start here. Build your own from your history for a closer match. <Link to="/docs/calibration">How →</Link></p>
         </div>

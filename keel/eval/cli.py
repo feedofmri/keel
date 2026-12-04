@@ -88,6 +88,15 @@ def cmd_analyze(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_examples(a: argparse.Namespace) -> int:
+    from ..calibration import Calibration
+    from .examples import build
+    out = build(rec_io.load(a.records), Calibration.load(a.calibration))
+    Path(a.out).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    _log(f"wrote {a.out}")
+    return 0
+
+
 def cmd_calibrate(a: argparse.Namespace) -> int:
     """Fit the scorer on part of the records and calibrate on the rest, for deployment."""
     from .. import conformal
@@ -171,6 +180,12 @@ def add_eval_commands(sub) -> None:
     an.add_argument("--delta", type=float, default=0.1)
     an.add_argument("--seed", type=int, default=0)
     an.set_defaults(fn=cmd_analyze)
+
+    x = es.add_parser("examples", help="refresh the benchmark bugs shown in the website's diagrams")
+    x.add_argument("--records", default="results/quixbugs/records.jsonl")
+    x.add_argument("--calibration", default="results/quixbugs/calibration.json")
+    x.add_argument("--out", default="web/src/data/benchmark-examples.json")
+    x.set_defaults(fn=cmd_examples)
 
     c = sub.add_parser("calibrate", help="build a deployment calibration from records")
     c.add_argument("records", nargs="+")

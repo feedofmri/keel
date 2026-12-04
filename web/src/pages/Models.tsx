@@ -51,7 +51,7 @@ export default function Models() {
       </Section>
 
       <Section tone="tint" title="Signals in the risk score"
-        lead="After the mandatory checks, the risk score is computed by a logistic model over these features. Its weights are fitted on held-out bugs.">
+        lead="After the mandatory checks, the risk score is computed by a logistic model over these features. Its weights are fitted on held-out bugs when there are both correct and incorrect patches to learn from; the published QuixBugs run has no incorrect patch that passed the checks, so it uses hand-set weights.">
         <RefTable head={["Feature", "Comes from", "Why it matters"]} rows={SIGNALS} />
       </Section>
 

@@ -25,7 +25,7 @@ export default function Guarantee() {
               <li><b>Tests pass</b>: merge whenever the visible tests pass. Overfitted patches are merged.</li>
               <li><b>Self-confidence</b>: merge when the model reports high confidence. Model confidence is poorly calibrated.</li>
             </ul>
-            {data?.simulated && <p className="callout warn" style={{ marginTop: 24 }}>The chart uses simulated evaluation data until benchmark results are published. <Link to="/results">View results</Link></p>}
+            {data?.simulated && <p className="callout warn" style={{ marginTop: 24 }}>The chart uses simulated evaluation data. <Link to="/results">View results</Link></p>}
           </div>
           {chart ? <DarkStage draw={chart} viewBox="0 0 640 360" className="g-stage" /> : <div className="stage dark g-stage" />}
         </div>
@@ -50,7 +50,7 @@ export default function Guarantee() {
       <Section title="Calibration">
         <div className="split">
           <ol className="steps-v">
-            <li><b>Collect held-out bugs</b>Real bugs with hidden tests that are not shown to Keel. The shared calibration uses QuixBugs and SWE-bench Lite.</li>
+            <li><b>Collect held-out bugs</b>Real bugs with hidden tests that are not shown to Keel. The shared calibration is built from QuixBugs.</li>
             <li><b>Run Keel on each bug</b>Record the risk score of the selected patch and whether it passes the hidden tests.</li>
             <li><b>Compute the threshold</b>Select the largest threshold on a fixed grid that passes an exact binomial test at α.</li>
             <li><b>Apply it</b>A new patch is approved for merge only if its score is at or below that threshold.</li>

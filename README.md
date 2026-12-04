@@ -112,6 +112,9 @@ keel eval analyze   results/quixbugs/records.jsonl --out web/public/data/results
 keel calibrate      results/quixbugs/records.jsonl --out calibration.json
 ```
 
+The published results and the shared calibration come from one real run: the 40 QuixBugs programs with
+Muse Spark only. SWE-bench Lite, Muse Spark Open and Muse Glimmer have not been benchmarked.
+
 Both benchmarks also run from the Actions tab (`Benchmark – QuixBugs`, `Benchmark – SWE-bench Lite`).
 Results feed the [results page](https://feedofmri.github.io/keel/results). It compares Keel with
 merging whenever tests pass, with model self-confidence ≥ 1−α, and with Keel's own score without

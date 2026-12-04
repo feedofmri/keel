@@ -189,6 +189,7 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
             : preview.under == null
               ? `At this level the shared calibration (${preview.n} held-out bugs) cannot certify a threshold, so every fix would be sent for review.`
               : <>At this level, <b>{preview.under}</b> of the {preview.n} bugs in the shared calibration fall under the certified threshold. Other fixes are sent for review.</>}</p>
+          {preview && models.some(m => m !== "muse-spark") && <p className="callout warn">The shared calibration was built with Muse Spark only. If another model is selected and has a key, every fix is labelled NEEDS REVIEW until you build a calibration for that combination.</p>}
           <div className="field"><label>When a fix is labelled AUTO-MERGE</label><div className="checks">
             <label className="check"><input type="radio" name="merge" checked={!autoMerge} onChange={() => setAutoMerge(false)} /><div><b>Label only</b><span>Keel opens the pull request with the label; a maintainer completes the merge.</span></div></label>
             <label className="check"><input type="radio" name="merge" checked={autoMerge} onChange={() => setAutoMerge(true)} /><div><b>Merge automatically</b><span>Uses GitHub auto-merge, so required checks continue to apply.</span></div></label>

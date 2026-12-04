@@ -37,6 +37,7 @@ keel --help`}</Code>
         ["keel eval quixbugs", "Run Keel on the 40 QuixBugs programs with hidden-test labels."],
         ["keel eval swebench --stage …", "SWE-bench Lite: generate, harness (official Docker harness), records, or all."],
         ["keel eval analyze RECORDS…", "Repeated random splits; writes the results page JSON."],
+        ["keel eval examples", "Refresh the benchmark bugs shown in the website's diagrams from the recorded run."],
         ["keel eval simulate", "Simulated records, for tests and the offline demo only. Always flagged as simulated."],
       ]} />
 

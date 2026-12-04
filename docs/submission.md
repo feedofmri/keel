@@ -7,7 +7,7 @@
 **Problem statement:** Push the Frontier (software)
 
 **One-liner:** A code-repair agent that knows when it should not be trusted. Meta Muse models propose
-fixes; conformal risk control decides which are safe to auto-merge, with a guarantee on how often it's wrong.
+fixes; Learn-then-Test calibration decides which are safe to auto-merge, with a guarantee on how often it's wrong.
 
 **Description**
 Coding agents now produce plausible patches faster than teams can review them. The bottleneck is no
@@ -18,11 +18,12 @@ Muse Spark and Muse Spark Open each sample candidate patches. Muse Spark then wr
 tests aimed at where the candidates disagree. Keel scores each patch with a code-aware nonconformity
 score: test outcomes, adversarial survival, diff size and locality, static-analysis deltas, agreement
 across samples and across the two models, and token-level uncertainty that only the open-weights model
-exposes. A conformal risk control layer calibrated on held-out bug fixes turns that score into a
-decision. At a risk level you choose, wrong auto-merges stay below the bound. A Learn-then-Test mode
-bounds the share of merged patches that are wrong. Everything else goes to a human with an explanation.
+exposes. A Learn-then-Test threshold calibrated on held-out bug fixes turns that score into a
+decision. At a risk level you choose, it bounds the share of auto-merged patches that are wrong.
+Everything else goes to a human with an explanation.
 
-We evaluate on SWE-bench Lite and QuixBugs with a visible/hidden test split, over 200 random splits,
+The published evaluation is QuixBugs (40 programs, Muse Spark only; a SWE-bench Lite adapter is included
+but has not been run), with a visible/hidden test split, over 200 random splits,
 against merging whenever tests pass, model self-confidence, and an uncalibrated score. An interactive
 dashboard shows the empirical error against the guaranteed bound as you drag the risk level.
 
@@ -45,7 +46,7 @@ dashboard shows the empirical error against the guaranteed bound as you drag the
 
 > Our AI refuses to merge its own code. And it can prove it's right to. 🧵
 >
-> Keel: Meta's Muse Spark writes fixes, Muse Spark Open double-checks, Muse Spark attacks them with new tests, and conformal risk control decides what's safe to auto-merge.
+> Keel: Meta's Muse Spark writes fixes, Muse Spark Open double-checks, Muse Spark attacks them with new tests, and a calibrated threshold decides what's safe to auto-merge.
 >
 > Pick 10% risk → ≤10% wrong merges. Guaranteed.
 > 🎥 [video] · 🔗 feedofmri.github.io/keel

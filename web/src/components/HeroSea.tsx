@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { lttThreshold, pct, stats } from "../lib/conformal";
 import type { Results } from "../lib/results";
-import { createSea, type Sea } from "../visuals/sea";
+import { createSea, crowded, type Sea } from "../visuals/sea";
 
 /** The hero's interactive sea plus the risk-level strip under it. */
 export function HeroSea({ data }: { data: Results | null }) {
@@ -11,7 +11,8 @@ export function HeroSea({ data }: { data: Results | null }) {
   const cal = data?.slider.cal, test = data?.slider.test;
   const thr = useMemo(() => (cal ? lttThreshold(cal, alpha) : -1), [cal, alpha]);
   const st = test ? stats(test, thr) : null;
-  const shared = test && test.length > 1 && new Set(test.map(p => p[0])).size === 1 ? test[0][0] : null;
+  const near = test ? crowded(test.map(p => p[0])) : [];
+  const close = test ? test.filter((_, i) => near[i]).map(p => p[0]) : [];
 
   // Dragging reports a score; pick the risk level whose threshold lands closest to it.
   const calRef = useRef(cal); calRef.current = cal;
@@ -44,7 +45,7 @@ export function HeroSea({ data }: { data: Results | null }) {
       </div>
       {data && <p className="note">
         {data.simulated ? "This preview uses simulated evaluation data until benchmark results are published. " : `${test!.length} held-out bugs from ${data.datasets.join(" + ")}, each drawn as several marks. `}
-        {shared !== null ? `All share a risk score of ${shared.toFixed(3)}, so the marks are scattered to show them. ` : ""}
+        {close.length ? `${close.length === test!.length ? "All" : close.length} have nearly the same risk score (at most ${Math.max(...close).toFixed(3)}), so their marks are scattered to show them. ` : ""}
         {thr < 0 && cal ? `At α = ${pct(alpha)}, ${cal.length} calibration bugs are too few to certify a threshold, so nothing merges. ` : ""}
         <Link to="/results">Details</Link></p>}
     </>

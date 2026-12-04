@@ -4,6 +4,10 @@
 
 *Core Hackathon 3-Minute Evaluation:* **0:00 – 3:00**
 
+> This table describes the video as recorded. It does not match the current published evaluation, which
+> covers QuixBugs with Muse Spark only (no SWE-bench Lite results), and Keel now uses Learn-then-Test,
+> which merges nothing at α = 5–15% with the shared calibration.
+
 ## Video Structure & Walkthrough
 
 | Time | Screen / Context | Voice-over & Technical Focus |

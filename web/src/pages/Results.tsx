@@ -45,7 +45,7 @@ export default function Results() {
     <Section tone="tint" title="Methodology">
       <Points cols={4} items={[
         { idx: "01", title: "Hidden tests", text: "Keel is shown half of each bug's failing tests. A patch is counted as correct only if it also passes the hidden half." },
-        { idx: "02", title: "Official harnesses", text: "QuixBugs labels are verified for all 40 programs; SWE-bench Lite is run in the official Docker harness." },
+        { idx: "02", title: "Official harnesses", text: "QuixBugs labels are verified for all 40 programs. A SWE-bench Lite adapter for the official Docker harness is included; it has not been run yet." },
         { idx: "03", title: "Repeated splits", text: "Bugs are divided into fitting, calibration and test sets 200 times at random. Curves show the mean." },
         { idx: "04", title: "Baseline policies", text: "Merging when tests pass, merging on model self-confidence, and Keel's score without calibration." },
       ]} />
@@ -73,7 +73,7 @@ function Explorer({ data, alpha, setAlpha, thr }: ExplorerProps) {
   };
   return (
     <>
-      {data.simulated && <div className="banner" style={{ marginBottom: 18 }}>These results use simulated evaluation data. They will be replaced by QuixBugs and SWE-bench Lite results when the benchmark runs are complete.</div>}
+      {data.simulated && <div className="banner" style={{ marginBottom: 18 }}>These results use simulated evaluation data, not benchmark runs.</div>}
       <section className="card controls">
         <div className="slider-row">
           <label htmlFor="alpha"><span>Risk level α</span><span>{pct(alpha)}</span></label>
@@ -122,7 +122,7 @@ function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) 
         </div>
         <div className="card">
           <p className="chart-title">Risk scores of selected patches</p>
-          <p className="chart-sub">Held-out bugs. Patches left of the line are auto-merged.</p>
+          <p className="chart-sub">Held-out bugs. Patches left of the line are auto-merged.{!ev.fitted_splits && " Every patch that passed the checks was correct, so there was nothing to fit the score on: it uses hand-set weights."}</p>
           <Chart deps={[thr, data]} draw={h => histogram(h, data.slider.test, thr)} />
           <div className="legend"><span><i style={{ background: "var(--series-1)" }} />Correct (passes hidden tests)</span><span><i style={{ background: "var(--series-2)" }} />Wrong</span><span><i className="dash" />Threshold</span></div>
         </div>
@@ -145,12 +145,16 @@ function Details({ data, alpha, thr }: { data: R; alpha: number; thr: number }) 
               <td className="num">{r.auroc == null ? "–" : r.auroc.toFixed(2)}</td><td className="num">{pct(r.merge_rate)}</td>
               <td className="num">{r.cost_per_auto_merge == null ? "–" : "$" + r.cost_per_auto_merge.toFixed(3)}</td></tr>)}</tbody>
           </table></div>
+          {data.models.length === 1 && <p className="chart-sub" style={{ marginTop: 12 }}>Only {MODEL_NAMES[data.models[0].models] || data.models[0].models} has been benchmarked.{!ev.fitted_splits && " AUROC here only separates bugs where no patch passed the checks from the rest."}</p>}
+          {!(data.ablations || []).some(r => r.merge_rate) ? <>
+          <p className="chart-title" style={{ marginTop: 18 }}>What each signal is worth</p>
+          <p className="chart-sub">Not measurable yet: nothing merges at α = 10% with or without any group of signals.</p></> : <>
           <p className="chart-title" style={{ marginTop: 18 }}>What each signal is worth</p>
           <p className="chart-sub">Auto-merge rate at α = 10% when a feature group is removed.</p>
           <div className="table-scroll"><table className="data">
             <thead><tr><th>Removed</th><th className="num">Auto-merged</th><th className="num">Error</th></tr></thead>
             <tbody>{(data.ablations || []).map(r => <tr key={r.removed}><td>{r.removed.replaceAll("_", " ")}</td><td className="num">{pct(r.merge_rate)}</td><td className="num">{pct(r.risk, 1)}</td></tr>)}</tbody>
-          </table></div>
+          </table></div></>}
         </div>
       </section>
     </>

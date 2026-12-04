@@ -7,10 +7,16 @@ import { RAMP } from "./halftoneLogo";
 // the pointer so the page can pick the matching risk level.
 const AMB = ["#1a1610","#2a2114","#3a2c17","#4c381a","#5e451c","#72521e","#866020","#9c6e22"];
 const PITCH = 9;
-// `depth` and `y` are for bugs that share a score: placed by score alone they would stack into one line,
-// so they are scattered through the water on their side of the keel line instead.
+// `depth` and `y` are for bugs whose scores nearly coincide: placed by score alone they would stack into
+// one line, so they are scattered through the water on their side of the keel line instead.
 interface Mark { s: number; wrong: boolean; x: number; sp: number; jy: number; ph: number; depth: number | null; y?: number }
 const rgb = (h: string) => { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+
+/** For each score, whether another bug would be drawn at almost the same height. */
+export function crowded(scores: number[]): boolean[] {
+  const h = scores.map(s => Math.pow(Math.min(Math.max(s, 0), 0.999), 0.45));
+  return h.map((a, i) => h.some((b, j) => i !== j && Math.abs(a - b) < 0.08));
+}
 
 export interface Sea { setTest(test: Point[]): void; setThreshold(thr: number): void; destroy(): void }
 
@@ -131,11 +137,10 @@ export function createSea(host: HTMLElement, cv: HTMLCanvasElement, onDrag: (sco
     setTest(test) {
       marks = [];
       const reps = Math.max(1, Math.round(150 / Math.max(1, test.length)));
-      const count = new Map<number, number>();
-      test.forEach(p => count.set(p[0], (count.get(p[0]) || 0) + 1));
-      test.forEach(p => { if (p[2] || p[0] >= 1) return; for (let r = 0; r < reps; r++)
+      const near = crowded(test.map(p => p[0]));
+      test.forEach((p, i) => { if (p[2] || p[0] >= 1) return; for (let r = 0; r < reps; r++)
         marks.push({ s: p[0], wrong: !!p[1], x: Math.random(), sp: 0.000006 + Math.random() * 0.000012, jy: (Math.random() - .5) * 14, ph: Math.random() * 6.28,
-          depth: count.get(p[0])! > 1 ? Math.random() : null }); });
+          depth: near[i] ? Math.random() : null }); });
     },
     setThreshold(t) { thr = t; },
     destroy() {
