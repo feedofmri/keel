@@ -10,6 +10,7 @@ import { buildApp } from "../src/app.js";
 import { createDb, one, type Db } from "../src/db/index.js";
 import { loadEnv } from "../src/env.js";
 import { migrate } from "../src/migrate.js";
+import { reconcilePulls } from "../src/github/reconcile.js";
 import { renderKeelToml } from "../src/setup/files.js";
 import { sharedCalibration } from "../src/setup/calibration.js";
 import { startFakeGitHub, type FakeState } from "./fake-github.js";
@@ -26,6 +27,7 @@ const report = JSON.parse(readFileSync(join(__dirname, "fixtures", "run-report.j
  */
 d("platform end to end (fake GitHub)", () => {
   let db: Db, app: Awaited<ReturnType<typeof buildApp>>, gh: Awaited<ReturnType<typeof startFakeGitHub>>, signer: any;
+  let appPrivateKey = "";
   let cookie = "", repoKeys: { publicKey: Uint8Array; privateKey: Uint8Array };
   const state: FakeState = {
     user: { id: 4242, login: "maintainer", avatar_url: "https://avatars.githubusercontent.com/u/4242" },
@@ -51,6 +53,7 @@ d("platform end to end (fake GitHub)", () => {
     state.publicKey.key = sodium.to_base64(kp.publicKey, sodium.base64_variants.ORIGINAL);
     gh = await startFakeGitHub(state);
     const { privateKey: appKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+    appPrivateKey = appKey;
     const env = loadEnv({ DATABASE_URL: url!, SESSION_SECRET: "e".repeat(40), NODE_ENV: "test", APP_URL: "https://keel.example",
       GITHUB_APP_ID: "12345", GITHUB_APP_SLUG: "keel-test", GITHUB_CLIENT_ID: "Iv1.test", GITHUB_CLIENT_SECRET: "secret", GITHUB_PRIVATE_KEY: appKey,
       GITHUB_WEBHOOK_SECRET: "whsec", OIDC_AUDIENCE: "keel.example", GITHUB_API_URL: gh.url, GITHUB_WEB_URL: gh.url } as any);
@@ -164,6 +167,46 @@ d("platform end to end (fake GitHub)", () => {
     expect(run.merged_at).not.toBeNull();
     expect((await req("POST", `/api/runs/${run.id}/feedback`, { wrong: true })).statusCode).toBe(200);
     expect((await req("GET", "/api/runs?outcome=wrong")).json().runs).toHaveLength(1);
+  });
+
+  it("stops listing a fix pull request closed without merging, and lists it again when reopened", async () => {
+    const pr = { number: 41, merged: false, head: { ref: "keel/fix-777001" }, title: "[NEEDS REVIEW] Keel fix", body: "" };
+    await db.query("delete from outcomes");
+    const open = async () => (await req("GET", "/api/runs?outcome=open")).json().runs.length;
+    const queue = async () => (await req("GET", "/api/overview")).json().queue.length;
+    expect([await open(), await queue()]).toEqual([1, 1]);
+    await hook("pull_request", { action: "closed", repository: { id: 501 }, pull_request: pr });
+    expect([await open(), await queue()]).toEqual([0, 0]);
+    expect((await req("GET", "/api/runs")).json().runs[0].closed_at).not.toBeNull();
+    await hook("pull_request", { action: "reopened", repository: { id: 501 }, pull_request: pr });
+    expect([await open(), await queue()]).toEqual([1, 1]);
+  });
+
+  it("catches up from GitHub on pull request events it never received", async () => {
+    const env = loadEnv({ DATABASE_URL: url!, SESSION_SECRET: "e".repeat(40), GITHUB_APP_ID: "12345", GITHUB_CLIENT_ID: "Iv1.test",
+      GITHUB_CLIENT_SECRET: "secret", GITHUB_PRIVATE_KEY: appPrivateKey, GITHUB_API_URL: gh.url } as any);
+    await db.query("delete from outcomes");
+    state.fixPulls = { 41: { state: "open", merged_at: null, closed_at: null } };
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 1, merged: 0, closed: 0, failed: 0 });
+    state.fixPulls = { 41: { state: "closed", merged_at: null, closed_at: "2026-11-01T10:00:00Z" } };
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 1, merged: 0, closed: 1, failed: 0 });
+    expect((await req("GET", "/api/runs")).json().runs[0].closed_at).toBe("2026-11-01T10:00:00.000Z");
+    await db.query("delete from outcomes");
+    state.fixPulls = { 41: { state: "closed", merged_at: "2026-11-02T10:00:00Z", closed_at: "2026-11-02T10:00:00Z" } };
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 1, merged: 1, closed: 0, failed: 0 });
+    expect((await req("GET", "/api/runs")).json().runs[0].merged_at).toBe("2026-11-02T10:00:00.000Z");
+    await db.query("delete from outcomes");
+    state.fixPulls = {};
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 0, merged: 0, closed: 0, failed: 1 });
+    await hook("pull_request", { action: "closed", repository: { id: 501 }, pull_request: { number: 41, merged: true, head: { ref: "keel/fix-777001" }, title: "", body: "" } });
+  });
+
+  it("answers oversized or fractional numbers without a server error", async () => {
+    const huge = "9".repeat(20);
+    expect((await req("GET", `/api/runs/${huge}`)).statusCode).toBe(400);
+    expect((await req("POST", `/api/runs/${huge}/feedback`, { wrong: true })).statusCode).toBe(400);
+    expect((await req("GET", `/api/activity?before=${huge}`)).statusCode).toBe(200);
+    expect((await req("GET", "/api/usage?days=7.5")).json().days).toBe(7);
   });
 
   it("runs Fix now and pauses and resumes the workflow", async () => {

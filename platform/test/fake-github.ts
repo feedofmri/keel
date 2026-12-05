@@ -23,6 +23,7 @@ export interface FakeState {
   workflowOnMain: boolean;
   expiredTokens: Set<string>;
   tokenCounter: number;
+  fixPulls?: Record<number, { state: "open" | "closed"; merged_at: string | null; closed_at: string | null }>;
 }
 
 const json = (res: any, status: number, body?: unknown) => {
@@ -91,6 +92,10 @@ export async function startFakeGitHub(state: FakeState): Promise<{ url: string; 
       state.refs.push(body.ref); return json(res, 201, { ref: body.ref });
     }
     if ((m = path.match(/^\/repos\/([^/]+)\/([^/]+)\/git\/refs\/(.+)$/)) && method === "PATCH") return json(res, 200, { ref: m[3] });
+    if ((m = path.match(/^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/))) {
+      const p = state.fixPulls?.[Number(m[3])];
+      return p ? json(res, 200, { number: Number(m[3]), ...p }) : json(res, 404, { message: "Not Found" });
+    }
     if ((m = path.match(/^\/repos\/([^/]+)\/([^/]+)\/pulls$/))) {
       if (method === "GET") return json(res, 200, state.pulls.filter(p => `${m![1]}:${p.head}` === u.searchParams.get("head")).map(p => ({ number: p.number, html_url: p.html_url })));
       const number = 7 + state.pulls.length, html_url = `https://github.com/${m[1]}/${m[2]}/pull/${number}`;

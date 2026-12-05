@@ -1,6 +1,7 @@
 import { buildApp } from "./app.js";
 import { createDb } from "./db/index.js";
 import { prune } from "./db/retention.js";
+import { reconcilePulls } from "./github/reconcile.js";
 import { loadEnv, loadEnvFile, retentionOf } from "./env.js";
 import { migrate } from "./migrate.js";
 
@@ -20,7 +21,10 @@ await migrate(db, m => console.log(`[migrate] ${m}`));
 const app = await buildApp(db, env);
 await app.listen({ port: env.PORT, host: "0.0.0.0" });
 
-// Prune old data at start-up and once a day, so no cron job is needed.
-const tidy = () => prune(db, retentionOf(env)).then(c => app.log.info({ pruned: c }, "retention")).catch(err => app.log.error({ err }, "retention failed"));
+// Prune old data and catch up on missed pull request events at start-up and once a day, so no cron job is needed.
+const tidy = () => {
+  prune(db, retentionOf(env)).then(c => app.log.info({ pruned: c }, "retention")).catch(err => app.log.error({ err }, "retention failed"));
+  reconcilePulls(db, env).then(c => app.log.info({ pulls: c }, "reconcile")).catch(err => app.log.error({ err }, "reconcile failed"));
+};
 tidy();
 setInterval(tidy, 24 * 3600e3).unref();

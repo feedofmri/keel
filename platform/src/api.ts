@@ -101,7 +101,7 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
   app.get<{ Params: { owner: string; name: string } }>("/api/repos/:owner/:name", async (req, reply) => {
     const ctx = await repoFor(req, reply, "read"); if (!ctx) return;
     const runs = await many(db, `select r.id, r.trigger, r.commit_sha, r.finished_at, r.n_candidates, r.selected_score, r.threshold,
-                                        r.decision, r.pr_number, r.cost_usd, r.report, o.merged_at, o.reverted_at, o.labelled_wrong
+                                        r.decision, r.pr_number, r.cost_usd, r.report, o.merged_at, o.closed_at, o.reverted_at, o.labelled_wrong
                                    from runs r left join outcomes o on o.run_id = r.id where r.repo_id = $1
                                   order by r.created_at desc limit 50`, [ctx.repo.id]);
     const merged = runs.filter((r: any) => r.decision === "AUTO-MERGE").length;

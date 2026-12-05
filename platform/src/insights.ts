@@ -9,8 +9,11 @@ const VISIBLE = "select repo_id from user_repos where user_id = $1";
 
 const RUN_COLUMNS = `r.id, rp.full_name as repo, r.trigger, r.commit_sha, r.started_at, r.finished_at, r.n_candidates, r.selected_score,
   r.threshold, r.decision, r.pr_number, r.cost_usd, r.report->'failing_tests' as failing_tests,
-  o.merged_at, o.reverted_at, o.labelled_wrong`;
+  o.merged_at, o.closed_at, o.reverted_at, o.labelled_wrong`;
 const RUN_FROM = "from runs r join repos rp on rp.id = r.repo_id left join outcomes o on o.run_id = r.id";
+
+// A database id from the address bar: digits, short enough to fit a bigint.
+const ID = /^\d{1,15}$/;
 
 const RunsQuery = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/).optional(),
@@ -41,7 +44,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
        where r.repo_id in (${VISIBLE}) and r.created_at > now() - interval '30 days'`, [u.id]);
     const recent = await many(db, `select ${RUN_COLUMNS} ${RUN_FROM} where r.repo_id in (${VISIBLE}) order by r.created_at desc limit 8`, [u.id]);
     const queue = await many(db, `select ${RUN_COLUMNS} ${RUN_FROM} where r.repo_id in (${VISIBLE}) and r.decision = 'NEEDS REVIEW'
-                                  and o.merged_at is null and r.pr_number is not null order by r.created_at desc limit 5`, [u.id]);
+                                  and o.merged_at is null and o.closed_at is null and r.pr_number is not null order by r.created_at desc limit 5`, [u.id]);
     const setup = await many(db, `select rp.full_name, rp.status, ur.can_manage from repos rp join user_repos ur on ur.repo_id = rp.id and ur.user_id = $1
                                   where rp.status in ('new', 'setup_pr_open', 'error') order by rp.full_name limit 10`, [u.id]);
     return { totals, recent, queue, setup };
@@ -57,7 +60,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     if (f.decision) add("r.decision = ?", f.decision === "auto" ? "AUTO-MERGE" : "NEEDS REVIEW");
     if (f.outcome === "wrong") where.push("(o.labelled_wrong or o.reverted_at is not null)");
     if (f.outcome === "merged") where.push("o.merged_at is not null");
-    if (f.outcome === "open") where.push("o.merged_at is null and r.pr_number is not null");
+    if (f.outcome === "open") where.push("o.merged_at is null and o.closed_at is null and r.pr_number is not null");
     if (f.before) add("r.id < ?", f.before);
     params.push(f.limit);
     const runs = await many(db, `select ${RUN_COLUMNS} ${RUN_FROM} where ${where.join(" and ")} order by r.id desc limit $${params.length}`, params);
@@ -70,7 +73,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
 
   app.get<{ Params: { id: string } }>("/api/runs/:id", async (req, reply) => {
     const u = await user(req, reply); if (!u) return;
-    if (!/^\d+$/.test(req.params.id)) return reply.code(400).send({ error: "bad run id" });
+    if (!ID.test(req.params.id)) return reply.code(400).send({ error: "bad run id" });
     const run = await runFor(u, req.params.id);
     if (!run) return reply.code(404).send({ error: "run not found" });
     return { run };
@@ -80,7 +83,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
   app.post<{ Params: { id: string } }>("/api/runs/:id/feedback", async (req, reply) => {
     const u = await user(req, reply); if (!u) return;
     const body = z.object({ wrong: z.boolean() }).safeParse(req.body);
-    if (!/^\d+$/.test(req.params.id) || !body.success) return reply.code(400).send({ error: "invalid feedback" });
+    if (!ID.test(req.params.id) || !body.success) return reply.code(400).send({ error: "invalid feedback" });
     const run = await runFor(u, req.params.id);
     if (!run) return reply.code(404).send({ error: "run not found" });
     if (!run.can_manage) return reply.code(403).send({ error: "you need admin or maintain access to this repository" });
@@ -93,7 +96,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
 
   app.get<{ Querystring: { days?: string } }>("/api/usage", async (req, reply) => {
     const u = await user(req, reply); if (!u) return;
-    const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
+    const days = Math.min(90, Math.max(7, Math.trunc(Number(req.query.days)) || 30));
     const daily = await many(db, `
       select to_char(d, 'YYYY-MM-DD') as day, count(r.id)::int as runs, coalesce(sum(r.cost_usd), 0)::float as cost,
              count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged
@@ -136,7 +139,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     const params: unknown[] = [u.id];
     let where = `(a.repo_id in (${VISIBLE}) or (a.repo_id is null and a.user_id = $1))`;
     if (req.query.repo) { params.push(req.query.repo); where += ` and lower(rp.full_name) = lower($${params.length})`; }
-    if (req.query.before && /^\d+$/.test(req.query.before)) { params.push(req.query.before); where += ` and a.id < $${params.length}`; }
+    if (req.query.before && ID.test(req.query.before)) { params.push(req.query.before); where += ` and a.id < $${params.length}`; }
     const events = await many(db, `select a.id, a.action, a.detail, a.at, us.login as actor, us.avatar_url, rp.full_name as repo
                                      from audit_log a left join users us on us.id = a.user_id left join repos rp on rp.id = a.repo_id
                                     where ${where} order by a.id desc limit 50`, params);
