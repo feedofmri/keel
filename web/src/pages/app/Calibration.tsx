@@ -6,20 +6,21 @@ import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
 import { pct } from "../../lib/conformal";
 import { repoPath } from "../../lib/format";
-import { useResults } from "../../lib/results";
 
 export default function Calibration() {
   useTitle("Calibration · Keel");
   const { data, error } = useAsync(() => api.calibration(), []);
-  const { data: shared } = useResults();
+  // The calibration this platform actually delivers, not the benchmark's calibration/test split.
+  const shared = useAsync(() => api.sharedCalibration(), []);
   return (
     <>
       <PageHead title="Calibration" sub="The observed rate of incorrect automatic merges in each repository, compared with its configured risk level." />
       <div className="grid2">
         <div className="panel-box">
           <h3>Shared calibration · shared-v1</h3>
-          <p className="p-small">{shared ? (shared.simulated ? <>{shared.slider.cal.length} calibration bugs of simulated data.</>
-            : <>{shared.slider.cal.length} calibration bugs from {shared.datasets.join(" + ")}.</>) : "Loading…"}</p>
+          <p className="p-small">{shared.data ? (shared.data.available
+            ? <>{shared.data.n} calibration bugs from {shared.data.source}.</> : "No shared calibration is published here.")
+            : shared.error ? "Could not load the shared calibration." : "Loading…"}</p>
           <p className="p-small" style={{ marginTop: 8 }}>New repositories start here. Build your own from your history for a closer match. <Link to="/docs/calibration">How →</Link></p>
         </div>
         <div className="panel-box">

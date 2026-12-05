@@ -9,6 +9,7 @@ import { buildApp } from "../src/app.js";
 import { createDb, type Db } from "../src/db/index.js";
 import { loadEnv } from "../src/env.js";
 import { migrate } from "../src/migrate.js";
+import { sharedCalibration } from "../src/setup/calibration.js";
 import { startFakeGitHub, type FakeState } from "./fake-github.js";
 
 // The real React build (web/dist, live mode) against the real server and a fake GitHub, in Chromium.
@@ -112,6 +113,9 @@ const freePort = () => new Promise<number>(ok => { const s = createServer().list
       ["/app/settings/github", "text=Configure on GitHub"], ["/app/settings/defaults", "text=Save defaults"], ["/app/settings/keys", "text=Update all repositories"],
       ["/app/help", "h1:has-text('Help')"]] as const)
       await go(path, ready);
+    // the shared calibration's size is the one the platform delivers, not a split of the benchmark
+    const cal = sharedCalibration();
+    await go("/app/calibration", cal ? `text=${cal.n} calibration bugs from ${cal.source}` : "text=No shared calibration is published here");
     await go("/app/settings/defaults", "text=Save defaults");
     await page.click("text=Save defaults"); await page.waitForSelector(".ok-text");
   });

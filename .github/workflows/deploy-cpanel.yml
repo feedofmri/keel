@@ -15,13 +15,16 @@ jobs:
       CPANEL_USER: ${{ secrets.CPANEL_USER }}
       CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
       CPANEL_SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
-      CPANEL_FTP_PASSWORD: ${{ secrets.CPANEL_FTP_PASSWORD }}
       APP_DIR: ${{ vars.CPANEL_APP_DIR || 'keel-app' }}
     steps:
       - name: Check deploy credentials
         id: creds
         run: |
           if [ -z "$CPANEL_HOST" ] || [ -z "$CPANEL_USER" ]; then echo "No cPanel credentials yet; skipping deploy."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Require the SSH key
+        if: steps.creds.outputs.skip != '1' && env.CPANEL_SSH_KEY == ''
+        run: |
+          echo "::error::The CPANEL_SSH_KEY secret is not set, so nothing was uploaded. The host offers no plain FTP; see docs/cpanel-setup.md."; exit 1
       - uses: actions/checkout@v4
         if: steps.creds.outputs.skip != '1'
       - uses: actions/setup-node@v4
@@ -42,7 +45,7 @@ jobs:
           mkdir -p ~/.ssh && echo "$CPANEL_SSH_KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id   # pasted keys can carry CRs
           PORT="${CPANEL_SSH_PORT:-22}"
           ssh-keyscan -p "$PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || {
-            echo "::error::Cannot reach SSH on $CPANEL_HOST port $PORT. If your host has no SSH access, delete the CPANEL_SSH_KEY secret to deploy over FTP instead."; exit 1; }
+            echo "::error::Cannot reach SSH on $CPANEL_HOST port $PORT."; exit 1; }
           # --delete removes whatever the build lacks, so refuse any folder that is not already the app.
           case "$APP_DIR" in .|./|/|"~"|"~/") echo "::error::CPANEL_APP_DIR must name the app folder, not '$APP_DIR'."; exit 1;; esac
           ssh -i ~/.ssh/id -p "$PORT" "$CPANEL_USER@$CPANEL_HOST" "test -f '$APP_DIR/app.cjs' && test -f '$APP_DIR/server.mjs'" || {
@@ -50,16 +53,6 @@ jobs:
           # .hostnin-listen.cjs and package-lock.json are made by Hostnin on the server; --delete must not remove them.
           rsync -az --delete --exclude ".env" --exclude "stderr.log" --exclude ".htaccess" --exclude ".well-known" --exclude "cgi-bin" --exclude ".hostnin*" --exclude "package-lock.json" -e "ssh -i ~/.ssh/id -p $PORT" deploy/ "$CPANEL_USER@$CPANEL_HOST:$APP_DIR/"
           ssh -i ~/.ssh/id -p "$PORT" "$CPANEL_USER@$CPANEL_HOST" "mkdir -p $APP_DIR/tmp && touch $APP_DIR/tmp/restart.txt"
-      - name: Upload over FTPS (lftp)
-        if: steps.creds.outputs.skip != '1' && env.CPANEL_SSH_KEY == '' && env.CPANEL_FTP_PASSWORD != ''
-        run: |
-          sudo apt-get install -y -qq lftp >/dev/null
-          lf() { lftp -u "$CPANEL_USER","$CPANEL_FTP_PASSWORD" "ftp://$CPANEL_HOST" \
-                   -e "set ftp:ssl-force true; set ssl:verify-certificate ${{ vars.CPANEL_FTP_VERIFY_TLS || 'yes' }}; $1; bye"; }
-          lf "mirror -R --delete --no-symlinks --parallel=4 --exclude-glob .env --exclude-glob stderr.log --exclude-glob .htaccess \
-              --exclude-glob .well-known/ --exclude-glob cgi-bin/ --exclude-glob tmp/ deploy/ $APP_DIR/"
-          # Restart only once every file is in place, so the app never starts on a half-uploaded file.
-          lf "mkdir -p $APP_DIR/tmp; put deploy/tmp/restart.txt -o $APP_DIR/tmp/restart.txt"
       - name: Smoke test
         if: steps.creds.outputs.skip != '1'
         run: |
@@ -70,3 +63,7 @@ jobs:
           [ -n "$ok" ] || { echo "::error::Keel is not answering /healthz. In cPanel, check the Node.js app: startup file app.cjs, its environment variables, then Restart."; exit 1; }
           # the React app answers its own client-side routes
           curl -fsS https://keel.boraqs.com/results | grep -q 'id="root"' || { echo "web app not served"; exit 1; }
+          # and it must be this build: an upload without a restart still answers with the old one
+          asset=$(grep -o 'assets/index-[^"]*\.js' deploy/public/index.html)
+          curl -fsS https://keel.boraqs.com/ | grep -qF "$asset" || {
+            echo "::error::The live site does not serve $asset yet. Restart the Node.js app in the hosting panel."; exit 1; }
