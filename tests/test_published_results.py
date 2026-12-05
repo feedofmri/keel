@@ -61,3 +61,15 @@ def test_unmeasured_signals_are_not_evidence():
     contributions = Scorer().contributions(feats)
     for name in ("mean_logprob", "min_logprob", "cross_model_agreement", "attack_survival", "self_confidence"):
         assert contributions[name] == 0.0
+
+
+def test_pr_body_says_none_when_no_threshold_is_certified():
+    from keel import conformal
+    from keel.report import pr_body
+    from keel.types import BugTask, Decision, RepairReport
+
+    d = Decision(label="NEEDS_REVIEW", alpha=0.1, method="ltt", threshold=conformal.NEVER, score=0.2,
+                 candidate_id=None, reasons=[], guarantee="")
+    task = BugTask(task_id="t", repo_path=".", failing_tests=[])
+    body = pr_body(RepairReport(task=task, evaluations=[], selected=None, decision=d))
+    assert "threshold **none**" in body and "-1.000" not in body

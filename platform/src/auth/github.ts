@@ -9,7 +9,7 @@ const STATE_COOKIE = "keel_oauth_state";
 const NEXT_COOKIE = "keel_next";
 
 /** Only ever redirect back into the app (no open redirects). */
-export const safeNext = (n: unknown) => typeof n === "string" && /^\/app(\/|$)[\w\-./?=&%]*$/.test(n) && !n.includes("//") ? n : "/app";
+export const safeNext = (n: unknown) => typeof n === "string" && /^\/app(\/|$)[\w\-./?=&%]*$/.test(n) && !n.includes("//") && !n.includes("..") ? n : "/app";
 
 /** Exchange a refresh token for a new GitHub App user token. */
 export function githubRefresher(env: Env) {

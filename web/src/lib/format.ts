@@ -5,3 +5,6 @@ export const ago = (iso: string | null | undefined) => {
 };
 export const MODEL_NAMES: Record<string, string> = { "muse-spark": "Muse Spark", "muse-spark-open": "Muse Spark Open", "muse-glimmer": "Muse Glimmer" };
 export const repoPath = (full: string) => `/app/repos/${full}`;
+
+/** A run's merge threshold. A negative value means no threshold could be certified, so nothing merges. */
+export const thresholdText = (v: number | string | null | undefined) => (v == null ? "–" : Number(v) < 0 ? "none" : Number(v).toFixed(3));
