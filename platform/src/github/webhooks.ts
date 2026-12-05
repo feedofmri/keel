@@ -44,7 +44,12 @@ export async function handleEvent(db: Db, event: string, p: any): Promise<void> 
     }
     if (pr.merged && (pr.head?.ref || "").startsWith("keel/fix-")) {
       await db.query(`insert into outcomes (run_id, merged_at) select id, now() from runs where repo_id = $1 and pr_number = $2
-                      on conflict (run_id) do update set merged_at = excluded.merged_at`, [repo.id, pr.number]);
+                      on conflict (run_id) do update set merged_at = excluded.merged_at, closed_at = null`, [repo.id, pr.number]);
+      return;
+    }
+    if (!pr.merged && (pr.head?.ref || "").startsWith("keel/fix-")) {
+      await db.query(`insert into outcomes (run_id, closed_at) select id, now() from runs where repo_id = $1 and pr_number = $2
+                      on conflict (run_id) do update set closed_at = excluded.closed_at`, [repo.id, pr.number]);
       return;
     }
     // A merged revert of a Keel fix is the strongest signal that an auto-merge was wrong.
@@ -54,6 +59,11 @@ export async function handleEvent(db: Db, event: string, p: any): Promise<void> 
       await db.query(`insert into outcomes (run_id, reverted_at, labelled_wrong) select id, now(), true from runs where repo_id = $1 and pr_number = $2
                       on conflict (run_id) do update set reverted_at = now(), labelled_wrong = true`, [repo.id, Number(num[1])]);
     }
+    return;
+  }
+  if (event === "pull_request" && p.action === "reopened") {
+    await db.query(`update outcomes o set closed_at = null from runs r join repos rp on rp.id = r.repo_id
+                    where o.run_id = r.id and rp.github_repo_id = $1 and r.pr_number = $2`, [p.repository.id, p.pull_request.number]);
     return;
   }
   if (event === "pull_request" && p.action === "labeled" && p.label?.name === "keel:wrong") {

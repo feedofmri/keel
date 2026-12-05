@@ -10,7 +10,7 @@ export interface Run {
   id: number; trigger: string; commit_sha: string; finished_at: string | null; n_candidates: number | null;
   selected_score: number | null; threshold: number | null; decision: "AUTO-MERGE" | "NEEDS REVIEW" | null; pr_number: number | null;
   cost_usd: number | string | null; report: { failing_tests?: string[]; reasons?: string[] };
-  merged_at?: string | null; reverted_at?: string | null; labelled_wrong?: boolean | null;
+  merged_at?: string | null; closed_at?: string | null; reverted_at?: string | null; labelled_wrong?: boolean | null;
 }
 export interface RepoPayload { repo: RepoDetail; stats: { runs: number; autoMerged: number; wrong: number; cost: number }; runs: Run[] }
 export interface Detection { language: string; installCommand: string; ciWorkflow: string | null; workflows: string[]; testCommand: string; notes: string[] }
@@ -22,7 +22,7 @@ export interface RunRow {
   id: number; repo: string; trigger: string; commit_sha: string; started_at: string | null; finished_at: string | null;
   n_candidates: number | null; selected_score: number | null; threshold: number | null; decision: "AUTO-MERGE" | "NEEDS REVIEW" | null;
   pr_number: number | null; cost_usd: number | string | null; failing_tests: string[] | null;
-  merged_at: string | null; reverted_at: string | null; labelled_wrong: boolean | null;
+  merged_at: string | null; closed_at?: string | null; reverted_at: string | null; labelled_wrong: boolean | null;
 }
 export interface CandidateSummary {
   id: string; model: string; selected: boolean; applied: boolean; score: number; tests_passed: number; tests_total: number;
