@@ -113,6 +113,11 @@ const freePort = () => new Promise<number>(ok => { const s = createServer().list
       ["/app/settings/github", "text=Configure on GitHub"], ["/app/settings/defaults", "text=Save defaults"], ["/app/settings/keys", "text=Update all repositories"],
       ["/app/help", "h1:has-text('Help')"]] as const)
       await go(path, ready);
+    // the tab bars scroll sideways on narrow screens, never up and down
+    for (const [path, bar] of [["/app/settings", ".settings-tabs"], ["/app/repos/acme/shop", ".tabs-repo"]] as const) {
+      await go(path, bar);
+      expect(await page.$eval(bar, (n: any) => getComputedStyle(n).overflowY)).toBe("hidden");
+    }
     // the shared calibration's size is the one the platform delivers, not a split of the benchmark
     const cal = sharedCalibration();
     await go("/app/calibration", cal ? `text=${cal.n} calibration bugs from ${cal.source}` : "text=No shared calibration is published here");

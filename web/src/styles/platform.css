@@ -89,7 +89,7 @@ a.list-row:hover { background: linear-gradient(90deg, transparent, var(--b1) 10%
 .share > i { display: block; height: 100%; background: var(--sig); border-radius: 4px; }
 .share.over > i { background: var(--wrong); }
 
-.settings-tabs { display: flex; gap: 4px; margin: -8px 0 32px; border-bottom: 1px solid var(--b2); overflow-x: auto; }
+.settings-tabs { display: flex; gap: 4px; margin: -8px 0 32px; border-bottom: 1px solid var(--b2); overflow-x: auto; overflow-y: hidden; }
 .settings-tabs a { padding: 10px 14px; font-size: 14.5px; color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .settings-tabs a:hover { color: var(--ink); }
 .settings-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
