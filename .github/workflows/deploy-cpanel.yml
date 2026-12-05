@@ -39,11 +39,16 @@ jobs:
       - name: Upload over SSH (rsync)
         if: steps.creds.outputs.skip != '1' && env.CPANEL_SSH_KEY != ''
         run: |
-          mkdir -p ~/.ssh && echo "$CPANEL_SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          mkdir -p ~/.ssh && echo "$CPANEL_SSH_KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id   # pasted keys can carry CRs
           PORT="${CPANEL_SSH_PORT:-22}"
           ssh-keyscan -p "$PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || {
             echo "::error::Cannot reach SSH on $CPANEL_HOST port $PORT. If your host has no SSH access, delete the CPANEL_SSH_KEY secret to deploy over FTP instead."; exit 1; }
-          rsync -az --delete --exclude ".env" --exclude "stderr.log" --exclude ".htaccess" --exclude ".well-known" --exclude "cgi-bin" -e "ssh -i ~/.ssh/id -p $PORT" deploy/ "$CPANEL_USER@$CPANEL_HOST:$APP_DIR/"
+          # --delete removes whatever the build lacks, so refuse any folder that is not already the app.
+          case "$APP_DIR" in .|./|/|"~"|"~/") echo "::error::CPANEL_APP_DIR must name the app folder, not '$APP_DIR'."; exit 1;; esac
+          ssh -i ~/.ssh/id -p "$PORT" "$CPANEL_USER@$CPANEL_HOST" "test -f '$APP_DIR/app.cjs' && test -f '$APP_DIR/server.mjs'" || {
+            echo "::error::$APP_DIR on the server has no app.cjs and server.mjs. Check CPANEL_APP_DIR."; exit 1; }
+          # .hostnin-listen.cjs and package-lock.json are made by Hostnin on the server; --delete must not remove them.
+          rsync -az --delete --exclude ".env" --exclude "stderr.log" --exclude ".htaccess" --exclude ".well-known" --exclude "cgi-bin" --exclude ".hostnin*" --exclude "package-lock.json" -e "ssh -i ~/.ssh/id -p $PORT" deploy/ "$CPANEL_USER@$CPANEL_HOST:$APP_DIR/"
           ssh -i ~/.ssh/id -p "$PORT" "$CPANEL_USER@$CPANEL_HOST" "mkdir -p $APP_DIR/tmp && touch $APP_DIR/tmp/restart.txt"
       - name: Upload over FTPS (lftp)
         if: steps.creds.outputs.skip != '1' && env.CPANEL_SSH_KEY == '' && env.CPANEL_FTP_PASSWORD != ''
