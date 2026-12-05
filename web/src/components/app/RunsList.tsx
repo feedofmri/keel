@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ago } from "../../lib/format";
+import { ago, thresholdText } from "../../lib/format";
 import type { RunRow } from "../../lib/types";
 
 export function DecisionTag({ r }: { r: RunRow }) {
@@ -20,7 +20,7 @@ export function RunsList({ runs, showRepo = true }: { runs: RunRow[]; showRepo?:
             <span className="t">{tests[0] || "repair run"}{tests.length > 1 ? ` +${tests.length - 1}` : ""}
               <small>{r.trigger.replace("_", " ")} · {String(r.commit_sha).slice(0, 7)}{r.pr_number ? ` · PR #${r.pr_number}` : ""}{r.merged_at ? " · merged" : ""}{r.reverted_at ? " · reverted" : ""}</small></span>
             {showRepo && <span className="repo hide-md2">{r.repo}</span>}
-            <span className="mono-s hide-md2">risk {r.selected_score == null ? "–" : Number(r.selected_score).toFixed(3)} · threshold {r.threshold == null ? "–" : Number(r.threshold).toFixed(3)}</span>
+            <span className="mono-s hide-md2">risk {r.selected_score == null ? "–" : Number(r.selected_score).toFixed(3)} · threshold {thresholdText(r.threshold)}</span>
             <DecisionTag r={r} />
           </Link>
         );

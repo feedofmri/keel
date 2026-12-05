@@ -26,16 +26,26 @@ export async function buildApp(db: Db, env: Env, opts: { jwks?: any; publicDir?:
   configureGitHub(env);
   await app.register(cookie);
   // Per-IP limits: tight on sign-in, moderate on the API, generous for static files and GitHub webhooks.
+  // Each zone counts separately; with one shared counter, ordinary browsing used up the sign-in allowance.
+  const zone = (url: string) => (url.startsWith("/auth/") ? "auth" : url.startsWith("/api/") ? "api" : "site");
+  const limits = { auth: 30, api: 300, site: 1200 };
   if (env.RATE_LIMIT === "on") await app.register(rateLimit, {
     timeWindow: "1 minute",
-    max: req => (req.url.startsWith("/auth/") ? 30 : req.url.startsWith("/api/") ? 300 : 1200),
-    errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, error: `Too many requests. Try again in ${Math.ceil(ctx.ttl / 1000)} seconds.` }),
+    keyGenerator: req => `${zone(req.url)}:${req.ip}`,
+    max: req => limits[zone(req.url)],
+    errorResponseBuilder: (_req, ctx) => Object.assign(new Error(`Too many requests. Try again in ${Math.ceil(ctx.ttl / 1000)} seconds.`), { statusCode: 429 }),
   });
   await app.register(formbody);
   // Keep the raw JSON body (webhook signatures are computed over the exact bytes).
   app.addContentTypeParser("application/json", { parseAs: "string" }, (req, body, done) => {
     (req as any).rawBody = body;
-    try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { done(e as Error, undefined); }
+    try { done(null, body ? JSON.parse(body as string) : {}); }
+    catch { done(Object.assign(new Error("The request body is not valid JSON."), { statusCode: 400 }), undefined); }
+  });
+  // The host's proxy serves plain http too; send those visitors to the secure address.
+  app.addHook("onRequest", async (req, reply) => {
+    if (env.APP_URL.startsWith("https://") && req.headers["x-forwarded-proto"] === "http" && (req.method === "GET" || req.method === "HEAD"))
+      return reply.redirect(new URL(env.APP_URL).origin + req.url, 301);
   });
   app.decorateRequest("user", null);
   const refresh = githubRefresher(env);

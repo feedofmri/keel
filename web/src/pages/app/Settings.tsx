@@ -41,7 +41,7 @@ export function Profile() {
           </div>
           <div className="panel-box">
             <h3>Signed-in sessions</h3>
-            <p className="p-small">Each browser you sign in from has its own session. Sessions last 30 days.</p>
+            <p className="p-small">Each browser you sign in from has its own session. Sessions last 14 days.</p>
             <div className="list" style={{ marginTop: 14 }}>{data.sessions.map(s => (
               <div className="list-row" key={s.id} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
                 <span className="t">Session {s.id}{s.current ? " · this browser" : ""}<small>started {ago(s.created_at)} · expires {new Date(s.expires_at).toLocaleDateString()}</small></span>

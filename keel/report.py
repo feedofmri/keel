@@ -27,6 +27,7 @@ def candidates_table(report: RepairReport) -> str:
 def pr_body(report: RepairReport, summary: str = "") -> str:
     d = report.decision
     sel = report.selected
+    threshold = f"**{d.threshold:.3f}**" if d.threshold >= 0 else "**none** (nothing certified, so nothing auto-merges)"
     lines = [f"## Keel: {BADGE.get(d.label, d.label)}", ""]
     if summary:
         lines += [summary, ""]
@@ -35,7 +36,7 @@ def pr_body(report: RepairReport, summary: str = "") -> str:
               f"{d.guarantee}" if d.guarantee else "_none_",
               "",
               f"Risk level α = **{d.alpha:.0%}**, method **{d.method.upper()}**, "
-              f"threshold **{d.threshold:.3f}**, this patch's risk score **{d.score:.3f}**.",
+              f"threshold {threshold}, this patch's risk score **{d.score:.3f}**.",
               "",
               "<sub>Assumes this bug is exchangeable with the calibration bugs (same models, prompts and "
               "kind of repository). The guarantee is about the share of auto-merged patches, not about "

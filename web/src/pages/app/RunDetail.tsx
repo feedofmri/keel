@@ -6,17 +6,17 @@ import { PageHead } from "../../components/PageHead";
 import { useAsync } from "../../hooks/useAsync";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
-import { MODEL_NAMES, repoPath } from "../../lib/format";
+import { MODEL_NAMES, repoPath, thresholdText } from "../../lib/format";
 
 const fmt = (v: number | string | null | undefined, d = 3) => (v == null ? "–" : Number(v).toFixed(d));
 
 export default function RunDetail() {
-  const id = Number(useParams().id);
-  useTitle(`Run ${id} · Keel`);
+  const param = useParams().id!, id = Number(param);
+  useTitle(`Run ${param} · Keel`);
   const { data: r, error, reload } = useAsync(() => api.run(id), [id]);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
-  if (error) return <><PageHead crumbs={<Link to="/app/runs">Runs</Link>} title={`Run ${id}`} /><Empty title="Run not found">{error}</Empty></>;
-  if (!r) return <><PageHead crumbs={<Link to="/app/runs">Runs</Link>} title={`Run ${id}`} /><Loading /></>;
+  if (error) return <><PageHead crumbs={<Link to="/app/runs">Runs</Link>} title={`Run ${param}`} /><Empty title="Run not found">{error}</Empty></>;
+  if (!r) return <><PageHead crumbs={<Link to="/app/runs">Runs</Link>} title={`Run ${param}`} /><Loading /></>;
 
   const rep = r.report, cands = [...(rep.candidates || [])].sort((a, b) => a.score - b.score);
   const wrong = Boolean(r.labelled_wrong || r.reverted_at);
@@ -38,7 +38,7 @@ export default function RunDetail() {
 
       <div className="kpis k5">
         <div><div className="k">Risk score</div><div className="v">{fmt(r.selected_score)}</div><div className="s">selected candidate</div></div>
-        <div><div className="k">Threshold λ̂</div><div className="v">{fmt(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} {rep.method ? " · " + rep.method.toUpperCase() : ""}</div></div>
+        <div><div className="k">Threshold λ̂</div><div className="v">{thresholdText(r.threshold)}</div><div className="s">α {rep.alpha != null ? Math.round(rep.alpha * 100) + "%" : "–"} {rep.method ? " · " + rep.method.toUpperCase() : ""}</div></div>
         <div><div className="k">Candidates</div><div className="v">{r.n_candidates ?? "–"}</div><div className="s">{cands.length ? `${cands.filter(c => !c.gates.length).length} passed the gates` : "details not stored"}</div></div>
         <div><div className="k">Model cost</div><div className="v">${fmt(r.cost_usd, 3)}</div><div className="s">this run</div></div>
         <div><div className="k">Duration</div><div className="v">{secs == null ? "–" : secs < 90 ? `${Math.round(secs)}s` : `${Math.round(secs / 60)}m`}</div><div className="s">on your runner</div></div>
