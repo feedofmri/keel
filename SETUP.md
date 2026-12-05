@@ -1,12 +1,11 @@
 # Setup: what's needed to go live
 
-Everything in this repository runs on GitHub (Pages for the site, Actions for Keel and the benchmarks).
-These steps need the repository owner. **Never commit keys:** use repository secrets.
+Keel and the benchmarks run on GitHub Actions. The website and platform run at
+`https://keel.boraqs.com`. These steps need the repository owner. **Never commit keys:** use repository
+secrets.
 
-## 1. Turn on the website (2 minutes)
-Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
-Then re-run the **Deploy site** workflow (Actions tab). The site appears at
-`https://feedofmri.github.io/keel/`.
+## 1. Deploy the website
+See [`docs/cpanel-setup.md`](docs/cpanel-setup.md).
 
 ## 2. Model access (Meta models)
 Settings → Secrets and variables → Actions.

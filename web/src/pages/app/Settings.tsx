@@ -5,7 +5,6 @@ import { PageHead } from "../../components/PageHead";
 import { useAsync } from "../../hooks/useAsync";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
-import { DEMO } from "../../lib/env";
 import { ago, MODEL_NAMES } from "../../lib/format";
 import { KEYS } from "../../lib/modelKeys";
 import { useSession } from "../../lib/session";
@@ -179,8 +178,7 @@ export function Danger() {
         <p className="p-small">Deletes your sessions, defaults, saved model keys and repository access from Keel. Runs stay with their repositories for other maintainers. Your GitHub account, repositories and secrets are not touched; uninstall the GitHub App separately if you want Keel gone completely.</p>
         <div className="field" style={{ maxWidth: 360 }}><label htmlFor="confirm">Type <b>{me?.user?.login}</b> to confirm</label>
           <input id="confirm" type="text" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="off" /></div>
-        <div className="row-actions"><button className="btn danger-btn" disabled={busy || confirm !== me?.user?.login} onClick={del}>{busy ? "Deleting…" : "Delete account"}</button>
-          {DEMO && <span className="muted" style={{ fontSize: 13 }}>In the demo this just resets the sample data.</span>}</div>
+        <div className="row-actions"><button className="btn danger-btn" disabled={busy || confirm !== me?.user?.login} onClick={del}>{busy ? "Deleting…" : "Delete account"}</button></div>
         {err && <p className="err">{err}</p>}
       </div>
     </Shell>
