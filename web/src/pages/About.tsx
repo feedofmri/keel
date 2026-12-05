@@ -26,9 +26,7 @@ export default function About() {
           { title: "Platform", text: "GitHub sign-in, repository setup, policy configuration and run history." },
           { title: "Evaluation", text: "QuixBugs, compared with baseline policies using hidden-test labels. A SWE-bench Lite adapter is included but has not been run." },
           { title: "Documentation", text: "Product documentation, configuration reference and published results." },
-          { title: "Demonstration", text: "A demonstration repository with real bugs and a recorded walkthrough." },
         ]} />
-        <p className="p-small" style={{ marginTop: 32 }}>Keel was developed during the Meta Global AI Developer Hackathon, 26 October to 4 November 2026. A dated record of the work is available in <a href={`${REPO_URL}/blob/main/HACKATHON.md`}>HACKATHON.md</a> and <a href={`${REPO_URL}/blob/main/BUILD_LOG.md`}>BUILD_LOG.md</a>.</p>
       </Section>
 
       <Section title="Licence">
