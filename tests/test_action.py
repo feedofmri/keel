@@ -2,12 +2,17 @@ from datetime import datetime, timezone
 
 import pytest
 
-from keel.github.action import (claim_failure, fix_branch, hold_if_reverted, parse_event, patched_files,
-                                turn_on_auto_merge)
+from keel.github.action import (
+    claim_failure,
+    fix_branch,
+    hold_if_reverted,
+    parse_event,
+    patched_files,
+    turn_on_auto_merge,
+)
 from keel.github.api import GitHub
 from keel.github.platform import payload
-from keel.types import (AUTO_MERGE, NEEDS_REVIEW, BugTask, Candidate, CandidateEvaluation, Decision,
-                        RepairReport)
+from keel.types import AUTO_MERGE, NEEDS_REVIEW, BugTask, Candidate, CandidateEvaluation, Decision, RepairReport
 
 
 class FakeGH:
@@ -61,7 +66,8 @@ def test_fix_branch_is_unique_per_attempt():
     assert fix_branch({}) == "keel/fix-local"
 
 
-DIFF = "diff --git a/shop/pricing.py b/shop/pricing.py\n--- a/shop/pricing.py\n+++ b/shop/pricing.py\n@@ -1 +1 @@\n-a\n+b\n"
+DIFF = ("diff --git a/shop/pricing.py b/shop/pricing.py\n--- a/shop/pricing.py\n"
+        "+++ b/shop/pricing.py\n@@ -1 +1 @@\n-a\n+b\n")
 
 
 def _report(label=AUTO_MERGE, failing=("t::a",)):

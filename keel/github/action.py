@@ -130,7 +130,8 @@ def hold_if_reverted(report: RepairReport, gh: GitHub | None, head: str) -> None
         return
     try:
         sha = reverted_recently(gh, head, patched_files(sel.candidate.diff))
-        why = f"A Keel fix to the same file was reverted recently (commit {sha}), so a person decides on this one" if sha else ""
+        why = (f"A Keel fix to the same file was reverted recently (commit {sha}), so a person decides on this one"
+               if sha else "")
     except RuntimeError as e:
         _log(f"could not check for reverted fixes: {e}")
         why = "Keel could not check whether a fix here was reverted recently, so a person decides on this one"
@@ -149,8 +150,9 @@ def turn_on_auto_merge(report: RepairReport, gh: GitHub, pr: dict) -> None:
         report.decision.reasons.append(f"Auto-merge could not be turned on: {e}"[:500])
         try:
             gh.comment(pr["number"], f"Keel could not turn on auto-merge, so this pull request waits for you.\n\n"
-                                     f"GitHub answered: `{e}`\n\nAuto-merge needs **Settings → General → Allow auto-merge** "
-                                     f"and a branch protection rule on the target branch that requires a status check.")
+                                     f"GitHub answered: `{e}`\n\n"
+                                     "Auto-merge needs **Settings → General → Allow auto-merge** and a branch "
+                                     "protection rule on the target branch that requires a status check.")
         except RuntimeError as err:
             _log(f"could not comment on the pull request: {err}")
 
