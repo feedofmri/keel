@@ -20,7 +20,7 @@ enable_auto_merge = false   # label only; true lets GitHub merge AUTO-MERGE PRs`
         ["alpha", "0.1", "Risk level α, between 0 and 1."],
         ["delta", "0.1", "δ: the bound on incorrect merges holds with probability 1 − δ."],
         ["calibration", "none", "Path to a calibration JSON in the repository. Without one, Keel never auto-merges."],
-        ["enable_auto_merge", "false", "When true, AUTO-MERGE pull requests use GitHub auto-merge (required checks still apply)."],
+        ["enable_auto_merge", "false", "When true, AUTO-MERGE pull requests use GitHub auto-merge (required checks still apply). The repository must allow auto-merge and protect the branch with a required status check."],
       ]} />
 
       <h2>Models</h2>

@@ -43,8 +43,10 @@ export async function handleEvent(db: Db, event: string, p: any): Promise<void> 
       return;
     }
     if (pr.merged && (pr.head?.ref || "").startsWith("keel/fix-")) {
-      await db.query(`insert into outcomes (run_id, merged_at) select id, now() from runs where repo_id = $1 and pr_number = $2
-                      on conflict (run_id) do update set merged_at = excluded.merged_at, closed_at = null`, [repo.id, pr.number]);
+      // GitHub leaves `auto_merge` set on a pull request that its auto-merge completed.
+      await db.query(`insert into outcomes (run_id, merged_at, merged_automatically) select id, now(), $3::boolean from runs where repo_id = $1 and pr_number = $2
+                      on conflict (run_id) do update set merged_at = excluded.merged_at, merged_automatically = excluded.merged_automatically,
+                        closed_at = null`, [repo.id, pr.number, Boolean(pr.auto_merge)]);
       return;
     }
     if (!pr.merged && (pr.head?.ref || "").startsWith("keel/fix-")) {

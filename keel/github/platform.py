@@ -57,7 +57,8 @@ def payload(report: RepairReport, trigger: str, pr_number: int | None, started_a
         "n_candidates": len(report.evaluations),
         "selected_score": round(sel.score, 6) if sel else None,
         "threshold": round(d.threshold, 6),
-        "decision": d.label,
+        # With no failing test there was nothing to decide, so nothing waits for review.
+        "decision": d.label if report.task.failing_tests else None,
         "pr_number": pr_number,
         "cost_usd": round(report.total_cost_usd, 6),
         "failing_tests": report.task.failing_tests[:200],

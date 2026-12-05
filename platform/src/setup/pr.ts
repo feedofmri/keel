@@ -29,12 +29,18 @@ export async function openSetupPR(octo: Octo, owner: string, repo: string, baseB
   return { number: pr.number, url: pr.html_url };
 }
 
-export function setupPRBody(appUrl: string, alpha: number, autoMerge: boolean, calibration: { n: number; source: string } | null = null): string {
+const MODEL_NAMES: Record<string, string> = { "muse-spark": "Muse Spark", "muse-spark-open": "Muse Spark Open", "muse-glimmer": "Muse Glimmer" };
+
+export function setupPRBody(appUrl: string, alpha: number, autoMerge: boolean, calibration: { n: number; source: string } | null,
+                            models: string[]): string {
+  const names = models.map(m => MODEL_NAMES[m] || m);
+  const generators = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  const attacker = models.includes("muse-spark") ? MODEL_NAMES["muse-spark"] : names[0];   // as written to .keel.toml
   return `This pull request adds **Keel** to the repository.
 
 When CI fails (or someone with write access comments \`/keel fix\`), Keel:
-1. generates candidate fixes with Meta's Muse Spark and Muse Spark Open,
-2. attacks them with new tests written by Muse Spark,
+1. generates candidate fixes with Meta's ${generators},
+2. attacks them with new tests written by ${attacker},
 3. scores every patch and opens a pull request labelled **AUTO-MERGE** or **NEEDS REVIEW**.
 
 **Policy:** risk level α = ${Math.round(alpha * 100)}% (Learn-then-Test), ${autoMerge ? "AUTO-MERGE PRs are merged automatically" : "labels only, nothing is merged automatically"}.
@@ -46,6 +52,11 @@ ${calibration ? `- \`.keel/calibration.json\`: the shared calibration (${calibra
 ${calibration ? "" : "**Calibration:** no shared calibration has been published yet, so Keel will label fixes but will not merge any automatically. A later settings pull request adds the calibration once it is available.\n"}
 **One repository setting is needed** so Keel can open its fix pull requests: Settings → Actions → General →
 Workflow permissions → tick **Allow GitHub Actions to create and approve pull requests**, then Save.
+${autoMerge ? `
+**Automatic merging also needs** Settings → General → **Allow auto-merge**, and a branch protection rule on the default branch that requires a status check.
+` : ""}
+**CI on Keel's fix pull requests may wait for approval.** They are opened with the repository's Actions token, so GitHub can hold
+their workflows until a maintainer presses **Approve workflows to run**. Auto-merge waits until then.
 
 Merge this PR to activate Keel. Manage it at ${appUrl}/app.
 

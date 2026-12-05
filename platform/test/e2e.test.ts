@@ -201,6 +201,29 @@ d("platform end to end (fake GitHub)", () => {
     await hook("pull_request", { action: "closed", repository: { id: 501 }, pull_request: { number: 41, merged: true, head: { ref: "keel/fix-777001" }, title: "", body: "" } });
   });
 
+  it("counts a fix as auto-merged only when GitHub's auto-merge completed it", async () => {
+    const env = loadEnv({ DATABASE_URL: url!, SESSION_SECRET: "e".repeat(40), GITHUB_APP_ID: "12345", GITHUB_CLIENT_ID: "Iv1.test",
+      GITHUB_CLIENT_SECRET: "secret", GITHUB_PRIVATE_KEY: appPrivateKey, GITHUB_API_URL: gh.url } as any);
+    const merged = (auto_merge: unknown) => hook("pull_request", { action: "closed", repository: { id: 501 },
+      pull_request: { number: 41, merged: true, auto_merge, head: { ref: "keel/fix-777001" }, title: "", body: "" } });
+    const byGitHub = async () => (await req("GET", "/api/runs")).json().runs[0].merged_automatically;
+    await db.query("delete from outcomes");
+    await merged(null);
+    expect(await byGitHub()).toBe(false);
+    expect((await req("GET", "/api/overview")).json().totals.auto_merged).toBe(0);
+    await merged({ merge_method: "squash" });
+    expect(await byGitHub()).toBe(true);
+    expect((await req("GET", "/api/overview")).json().totals.auto_merged).toBe(1);
+    expect((await req("GET", "/api/usage?days=7")).json().byRepo[0].auto_merged).toBe(1);
+    // a merge recorded before this was tracked is looked up once, keeping its time
+    await db.query("update outcomes set merged_automatically = null, merged_at = '2026-11-03T10:00:00Z'");
+    state.fixPulls = { 41: { state: "closed", merged_at: "2026-11-03T10:00:00Z", closed_at: "2026-11-03T10:00:00Z", auto_merge: { merge_method: "squash" } } };
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 1, merged: 0, closed: 0, failed: 0 });
+    expect(await byGitHub()).toBe(true);
+    expect((await req("GET", "/api/runs")).json().runs[0].merged_at).toBe("2026-11-03T10:00:00.000Z");
+    expect(await reconcilePulls(db, env)).toEqual({ checked: 0, merged: 0, closed: 0, failed: 0 });
+  });
+
   it("answers oversized or fractional numbers without a server error", async () => {
     const huge = "9".repeat(20);
     expect((await req("GET", `/api/runs/${huge}`)).statusCode).toBe(400);

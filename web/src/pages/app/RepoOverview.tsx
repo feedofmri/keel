@@ -29,7 +29,7 @@ export default function RepoOverview() {
   if (r.status === "new" && r.canManage) return <Navigate replace to={`${repoPath(full)}/settings`} />;
 
   const paused = r.status === "paused";
-  const budget = s.autoMerged ? s.wrong / s.autoMerged : 0;
+  const budget = s.merged ? s.wrong / s.merged : 0;
   const act = async (kind: "fix" | "toggle") => {
     setBusy(kind);
     try {
@@ -58,14 +58,14 @@ export default function RepoOverview() {
 
       <div className="kpis">
         <div><div className="k">Runs</div><div className="v">{s.runs}</div><div className="s">last 50</div></div>
-        <div><div className="k">Auto-merged</div><div className="v">{s.autoMerged}</div><div className="s">{s.runs ? Math.round(100 * s.autoMerged / s.runs) : 0}% of runs</div></div>
+        <div><div className="k">Auto-merged</div><div className="v">{s.autoMerged}</div><div className="s">{s.labelled} labelled AUTO-MERGE</div></div>
         <div><div className="k">Incorrect merges</div><div className="v">{s.wrong}</div><div className="s">reverted or flagged</div></div>
         <div><div className="k">Model cost</div><div className="v">${s.cost.toFixed(2)}</div><div className="s">all runs</div></div>
       </div>
       <div className="budget">
-        <div><h3 className="h-panel">Risk budget</h3><p className="p-small" style={{ marginTop: 6 }}>Observed share of incorrect automatic merges against your α of {Math.round(r.alpha * 100)}%.</p></div>
+        <div><h3 className="h-panel">Risk budget</h3><p className="p-small" style={{ marginTop: 6 }}>Share of merged AUTO-MERGE fixes that were incorrect ({s.wrong} of {s.merged}), against your α of {Math.round(r.alpha * 100)}%.</p></div>
         <div><div className="gauge"><div className="fill" style={{ width: `${Math.min(100, (budget / r.alpha) * 100)}%` }} /></div>
-          <div className="gauge-labels"><span>{Math.round(budget * 100)}% used</span><span>budget α = {Math.round(r.alpha * 100)}%</span></div></div>
+          <div className="gauge-labels"><span>{Math.round(budget * 100)}% incorrect</span><span>budget α = {Math.round(r.alpha * 100)}%</span></div></div>
       </div>
 
       <div className="section-h"><h2>Recent runs</h2><Link to={`${repoPath(full)}/runs`}>All runs →</Link></div>

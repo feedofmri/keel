@@ -9,7 +9,7 @@ const VISIBLE = "select repo_id from user_repos where user_id = $1";
 
 const RUN_COLUMNS = `r.id, rp.full_name as repo, r.trigger, r.commit_sha, r.started_at, r.finished_at, r.n_candidates, r.selected_score,
   r.threshold, r.decision, r.pr_number, r.cost_usd, r.report->'failing_tests' as failing_tests,
-  o.merged_at, o.closed_at, o.reverted_at, o.labelled_wrong`;
+  o.merged_at, o.merged_automatically, o.closed_at, o.reverted_at, o.labelled_wrong`;
 const RUN_FROM = "from runs r join repos rp on rp.id = r.repo_id left join outcomes o on o.run_id = r.id";
 
 // A database id from the address bar: digits, short enough to fit a bigint.
@@ -36,7 +36,8 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
              (select count(*) from repos where id in (${VISIBLE}) and status = 'active')::int as active,
              (select count(*) from repos where id in (${VISIBLE}) and status in ('new', 'setup_pr_open'))::int as pending,
              count(r.id)::int as runs,
-             count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged,
+             count(*) filter (where o.merged_automatically)::int as auto_merged,
+             count(*) filter (where r.decision = 'AUTO-MERGE')::int as labelled,
              count(*) filter (where r.decision = 'NEEDS REVIEW')::int as review,
              count(*) filter (where r.decision = 'AUTO-MERGE' and (o.labelled_wrong or o.reverted_at is not null))::int as wrong,
              coalesce(sum(r.cost_usd), 0)::float as cost
@@ -99,14 +100,15 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     const days = Math.min(90, Math.max(7, Math.trunc(Number(req.query.days)) || 30));
     const daily = await many(db, `
       select to_char(d, 'YYYY-MM-DD') as day, count(r.id)::int as runs, coalesce(sum(r.cost_usd), 0)::float as cost,
-             count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged
+             count(*) filter (where o.merged_automatically)::int as auto_merged
         from generate_series(current_date - ($2::int - 1), current_date, interval '1 day') d
         left join runs r on r.created_at >= d and r.created_at < d + interval '1 day' and r.repo_id in (${VISIBLE})
+        left join outcomes o on o.run_id = r.id
        group by d order by d`, [u.id, days]);
     const byRepo = await many(db, `
       select rp.full_name as repo, count(r.id)::int as runs, coalesce(sum(r.cost_usd), 0)::float as cost,
-             count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged
-        from runs r join repos rp on rp.id = r.repo_id
+             count(*) filter (where o.merged_automatically)::int as auto_merged
+        from runs r join repos rp on rp.id = r.repo_id left join outcomes o on o.run_id = r.id
        where r.repo_id in (${VISIBLE}) and r.created_at > now() - make_interval(days => $2::int)
        group by rp.full_name order by cost desc`, [u.id, days]);
     const byModel = await many(db, `
@@ -124,7 +126,7 @@ export function registerInsights(app: FastifyInstance, db: Db, ensureSynced: (u:
     const repos = await many(db, `
       select rp.full_name as repo, rp.status, rp.alpha::float as alpha, rp.calibration_ref,
              count(r.id)::int as runs,
-             count(*) filter (where r.decision = 'AUTO-MERGE')::int as auto_merged,
+             count(*) filter (where r.decision = 'AUTO-MERGE' and (o.merged_at is not null or o.labelled_wrong or o.reverted_at is not null))::int as merged,
              count(*) filter (where r.decision = 'AUTO-MERGE' and (o.labelled_wrong or o.reverted_at is not null))::int as wrong,
              (array_agg(r.report->>'n_calibration' order by r.created_at desc) filter (where r.report ? 'n_calibration'))[1] as n_calibration,
              (array_agg(r.report->>'guarantee' order by r.created_at desc) filter (where r.report ? 'guarantee'))[1] as guarantee

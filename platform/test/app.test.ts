@@ -132,6 +132,15 @@ d("platform app (needs TEST_DATABASE_URL)", () => {
     expect(api.statusCode).toBe(404); expect(api.json()).toEqual({ error: "not found" });
   });
 
+  it("accepts a run that found nothing to fix, without putting it in review", async () => {
+    const tok = await oidc({ repository: "acme/shop", repository_id: "501", run_id: "9099" });
+    const res = await app.inject({ method: "POST", url: "/api/runs", headers: { authorization: `Bearer ${tok}` },
+      payload: { ...report, decision: null, pr_number: null, failing_tests: [] } });
+    expect(res.statusCode).toBe(201);
+    expect((await one<{ decision: string | null }>(db, "select decision from runs where github_run_id = 9099"))!.decision).toBeNull();
+    await db.query("delete from runs where github_run_id = 9099");
+  });
+
   describe("platform pages", () => {
     let sid = "", other = "";
     const as = (url: string, method = "GET", payload?: unknown, who = () => sid) =>
@@ -184,7 +193,8 @@ d("platform app (needs TEST_DATABASE_URL)", () => {
       expect(usage.daily).toHaveLength(7);
       expect(usage.byModel).toEqual([{ model: "muse-spark", candidates: 1, cost: 0.02, selected: 1 }]);
       const cal = (await as("/api/calibration")).json().repos[0];
-      expect(cal).toMatchObject({ repo: "acme/shop", auto_merged: 1, wrong: 1, n_calibration: "120" });
+      expect(cal).toMatchObject({ repo: "acme/shop", merged: 1, wrong: 1, n_calibration: "120" });
+      expect(ov.totals).toMatchObject({ labelled: 1, auto_merged: 0, wrong: 1 });   // labelled is not merged
     });
 
     it("saves defaults, lists sessions without leaking ids, and deletes the account on confirmation", async () => {
