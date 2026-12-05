@@ -16,7 +16,7 @@ Each page is its own route with its own content; the home page summarises and li
 | `/compare` | Compare | Keel against Copilot, Seer, Devin/Cursor/Codex, OpenHands, Agentless, Renovate |
 | `/results` | Results | Risk slider, KPIs, charts, tables, evaluation method |
 | `/security` | Security | Where things run, GitHub App permissions, stored data, safeguards, reporting |
-| `/about` | About | Why Keel, what was built during the hackathon, license |
+| `/about` | About | Why Keel, its components, license |
 | `/privacy`, `/terms` | Legal | Plain-language privacy and terms |
 | `/docs` … | Docs | Quickstart, Concepts, Configuration, GitHub Action, Calibration, CLI, Evaluation, FAQ |
 | `/login` | Sign in | GitHub sign-in with the halftone Keel mark |

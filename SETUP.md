@@ -49,10 +49,3 @@ Generation uses the model APIs; the official harness then runs in up to 10 paral
 Repositories run `uses: feedofmri/keel@stable`. CI moves the `stable` branch to `main` after the
 tests pass, so a fix reaches every repository without a new release. (A `v1` tag also exists for
 anyone who wants a fixed version.)
-
-## 6. Submission (by Wed Nov 4, 9:00 PM ET)
-- Repo public ✅ (already)
-- Demo video (3 min): see [`docs/demo-video.md`](docs/demo-video.md)
-- Submission text: see [`docs/submission.md`](docs/submission.md)
-- Every team member listed on the submission page
-- X post for the *Most Viral* prize: draft in `docs/submission.md`

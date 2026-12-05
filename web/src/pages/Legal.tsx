@@ -3,7 +3,7 @@ import { PageIntro, Section } from "../components/Page";
 import { useTitle } from "../hooks/useTitle";
 import { REPO_URL } from "../lib/env";
 
-const UPDATED = "Last updated Oct 29, 2026";
+const UPDATED = "Last updated Dec 5, 2026";
 
 export function Privacy() {
   useTitle("Keel Privacy");
@@ -50,7 +50,7 @@ export function Terms() {
         <h2>The software</h2>
         <p>Keel's code is released under the MIT license. You can run it yourself, change it, and use it commercially under that license.</p>
         <h2>The hosted service</h2>
-        <p>keel.boraqs.com is a hackathon project offered free of charge, without uptime or support commitments. It may change or stop.</p>
+        <p>keel.boraqs.com is offered free of charge, without uptime or support commitments. It may change or stop.</p>
         <h2>Your responsibilities</h2>
         <ul>
           <li>Connect only repositories that you are authorised to manage.</li>
