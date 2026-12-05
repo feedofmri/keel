@@ -20,6 +20,7 @@ export default function RunDetail() {
 
   const rep = r.report, cands = [...(rep.candidates || [])].sort((a, b) => a.score - b.score);
   const wrong = Boolean(r.labelled_wrong || r.reverted_at);
+  const nothingToFix = !r.decision && !(rep.failing_tests || []).length && !cands.length;
   const secs = r.started_at && r.finished_at ? (new Date(r.finished_at).getTime() - new Date(r.started_at).getTime()) / 1000 : null;
   const feedback = async (w: boolean) => { setBusy(true); setMsg("");
     try { await api.feedback(id, w); setMsg(w ? "Marked as incorrect. The run now counts against this repository's risk budget." : "The incorrect mark has been cleared."); reload(); }
@@ -46,16 +47,17 @@ export default function RunDetail() {
 
       <div className="grid2" style={{ marginTop: 40 }}>
         <div className="panel-box">
-          <h3>Why {r.decision === "AUTO-MERGE" ? "it auto-merged" : "it needs review"}</h3>
+          <h3>{r.decision === "AUTO-MERGE" ? "Why it was labelled AUTO-MERGE" : r.decision ? "Why it needs review" : "Result"}</h3>
           {(rep.reasons || []).length ? <ul className="bullets">{rep.reasons!.map(x => <li key={x}>{x}</li>)}</ul> : <p className="p-small">No reasons were reported.</p>}
         </div>
         <div className="panel-box">
           <h3>Guarantee</h3>
-          <p className="p-small">{rep.guarantee || "No calibration was available, so Keel did not auto-merge."}</p>
+          <p className="p-small">{rep.guarantee || (r.decision ? "No calibration was available, so Keel did not auto-merge." : "Nothing was repaired, so no guarantee applies.")}</p>
           {rep.n_calibration != null && <p className="p-small" style={{ marginTop: 8 }}>Calibration: {rep.n_calibration} held-out bugs. <Link to="/app/calibration">View calibration status →</Link></p>}
         </div>
       </div>
 
+      {!nothingToFix && <>
       <div className="section-h"><h2>Candidates</h2><span className="muted" style={{ fontSize: 13 }}>{(r.n_candidates ?? 0) > cands.length && cands.length ? `the ${cands.length} lowest-risk of ${r.n_candidates}` : "lowest risk first"}</span></div>
       {cands.length ? (
         <div className="table-scroll"><table className="data cand-table">
@@ -77,6 +79,7 @@ export default function RunDetail() {
 
       <div className="section-h"><h2>Failing tests</h2></div>
       <ul className="bullets">{(rep.failing_tests || []).map(t => <li key={t}><code>{t}</code></li>)}</ul>
+      </>}
 
       {r.can_manage && r.decision === "AUTO-MERGE" && (
         <div className="panel-box" style={{ marginTop: 40 }}>

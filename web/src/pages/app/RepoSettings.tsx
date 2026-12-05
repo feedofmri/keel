@@ -192,7 +192,7 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
           {preview && models.some(m => m !== "muse-spark") && <p className="callout warn">The shared calibration was built with Muse Spark only. If another model is selected and has a key, every fix is labelled NEEDS REVIEW until you build a calibration for that combination.</p>}
           <div className="field"><label>When a fix is labelled AUTO-MERGE</label><div className="checks">
             <label className="check"><input type="radio" name="merge" checked={!autoMerge} onChange={() => setAutoMerge(false)} /><div><b>Label only</b><span>Keel opens the pull request with the label; a maintainer completes the merge.</span></div></label>
-            <label className="check"><input type="radio" name="merge" checked={autoMerge} onChange={() => setAutoMerge(true)} /><div><b>Merge automatically</b><span>Uses GitHub auto-merge, so required checks continue to apply.</span></div></label>
+            <label className="check"><input type="radio" name="merge" checked={autoMerge} onChange={() => setAutoMerge(true)} /><div><b>Merge automatically</b><span>Uses GitHub auto-merge, so required checks continue to apply. Needs Allow auto-merge and a branch protection rule that requires a status check.</span></div></label>
           </div></div>
           <Nav />
         </section>}
@@ -218,6 +218,8 @@ function Wizard({ full, current }: { full: string; current: RepoDetail | null })
             <h3 className="h-panel" style={{ marginTop: 12 }}>Merge pull request #{done.number} to {current ? "apply the new settings" : "activate Keel"}</h3>
             <p className="p-small" style={{ marginTop: 6 }}>{done.stored} secret(s) stored on GitHub{done.fromAccount ? `, ${done.fromAccount} of them from your saved keys` : ""}.</p>
             {<p className="p-small" style={{ marginTop: 6 }}>Keel opens fix pull requests with the repository's Actions token. In the repository's Settings → Actions → General, tick <b>Allow GitHub Actions to create and approve pull requests</b>, if it is not already ticked.</p>}
+            {autoMerge && <p className="p-small" style={{ marginTop: 6 }}>For automatic merging, also tick <b>Allow auto-merge</b> in Settings → General and protect the default branch with a required status check.</p>}
+            <p className="p-small" style={{ marginTop: 6 }}>CI on Keel's fix pull requests may wait until a maintainer presses <b>Approve workflows to run</b>, because they are opened with the Actions token.</p>
             <div className="ctas start"><a className="btn primary" href={done.url} target="_blank" rel="noopener">Review on GitHub</a>
               <Link className="btn" to={repoPath(full)}>Go to overview</Link></div>
           </div>}

@@ -23,7 +23,7 @@ export interface FakeState {
   workflowOnMain: boolean;
   expiredTokens: Set<string>;
   tokenCounter: number;
-  fixPulls?: Record<number, { state: "open" | "closed"; merged_at: string | null; closed_at: string | null }>;
+  fixPulls?: Record<number, { state: "open" | "closed"; merged_at: string | null; closed_at: string | null; auto_merge?: unknown }>;
 }
 
 const json = (res: any, status: number, body?: unknown) => {

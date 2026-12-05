@@ -1,3 +1,4 @@
+import { setupPRBody } from "../src/setup/pr.js";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { decrypt, encrypt } from "../src/lib/crypto.js";
@@ -68,5 +69,19 @@ describe("crypto", () => {
     const sealed = await sealForGitHub("key-123", sodium.to_base64(kp.publicKey, sodium.base64_variants.ORIGINAL));
     const opened = sodium.crypto_box_seal_open(sodium.from_base64(sealed, sodium.base64_variants.ORIGINAL), kp.publicKey, kp.privateKey);
     expect(sodium.to_string(opened)).toBe("key-123");
+  });
+});
+
+describe("setup pull request text", () => {
+  it("names only the selected models and says what automatic merging needs", () => {
+    const one = setupPRBody("https://k.example", 0.2, true, { n: 24, source: "quixbugs" }, ["muse-spark"]);
+    expect(one).toContain("candidate fixes with Meta's Muse Spark,");
+    expect(one).not.toContain("Muse Spark Open");
+    expect(one).toContain("Allow auto-merge");
+    expect(one).toContain("Approve workflows to run");
+    const two = setupPRBody("https://k.example", 0.1, false, null, ["muse-spark-open", "muse-glimmer"]);
+    expect(two).toContain("Meta's Muse Spark Open and Muse Glimmer,");
+    expect(two).toContain("new tests written by Muse Spark Open,");
+    expect(two).not.toContain("Allow auto-merge");
   });
 });

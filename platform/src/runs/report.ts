@@ -24,7 +24,7 @@ export const ReportSchema = z.object({
   n_candidates: z.number().int().nonnegative().max(1000),
   selected_score: z.number().min(0).max(1).nullable(),
   threshold: z.number().nullable(),
-  decision: z.enum(["AUTO-MERGE", "NEEDS REVIEW"]),
+  decision: z.enum(["AUTO-MERGE", "NEEDS REVIEW"]).nullable(),   // null: there was nothing to fix
   pr_number: z.number().int().positive().nullable(),
   cost_usd: z.number().nonnegative().max(1000),
   failing_tests: z.array(z.string().max(300)).max(200).default([]),

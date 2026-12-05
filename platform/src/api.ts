@@ -101,15 +101,18 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
   app.get<{ Params: { owner: string; name: string } }>("/api/repos/:owner/:name", async (req, reply) => {
     const ctx = await repoFor(req, reply, "read"); if (!ctx) return;
     const runs = await many(db, `select r.id, r.trigger, r.commit_sha, r.finished_at, r.n_candidates, r.selected_score, r.threshold,
-                                        r.decision, r.pr_number, r.cost_usd, r.report, o.merged_at, o.closed_at, o.reverted_at, o.labelled_wrong
+                                        r.decision, r.pr_number, r.cost_usd, r.report, o.merged_at, o.merged_automatically, o.closed_at, o.reverted_at, o.labelled_wrong
                                    from runs r left join outcomes o on o.run_id = r.id where r.repo_id = $1
                                   order by r.created_at desc limit 50`, [ctx.repo.id]);
-    const merged = runs.filter((r: any) => r.decision === "AUTO-MERGE").length;
-    const wrong = runs.filter((r: any) => r.decision === "AUTO-MERGE" && (r.labelled_wrong || r.reverted_at)).length;
+    const labelled = runs.filter((r: any) => r.decision === "AUTO-MERGE");
+    const wrong = labelled.filter((r: any) => r.labelled_wrong || r.reverted_at).length;
+    // The risk budget compares α with the AUTO-MERGE fixes that actually reached the branch, whoever merged them.
+    const merged = labelled.filter((r: any) => r.merged_at || r.labelled_wrong || r.reverted_at).length;
+    const autoMerged = runs.filter((r: any) => r.merged_automatically).length;
     return { repo: { full_name: ctx.repo.full_name, status: ctx.repo.status, alpha: Number(ctx.repo.alpha),
                      autoMerge: ctx.repo.auto_merge, models: ctx.repo.models, ciWorkflow: ctx.repo.ci_workflow,
                      setupPr: ctx.repo.setup_pr_number, activatedAt: ctx.repo.activated_at, canManage: canManage(ctx.perm) },
-             stats: { runs: runs.length, autoMerged: merged, wrong, cost: runs.reduce((s: number, r: any) => s + Number(r.cost_usd || 0), 0) },
+             stats: { runs: runs.length, labelled: labelled.length, autoMerged, merged, wrong, cost: runs.reduce((s: number, r: any) => s + Number(r.cost_usd || 0), 0) },
              runs };
   });
 
@@ -149,7 +152,7 @@ export function registerApi(app: FastifyInstance, db: Db, env: Env): { ensureSyn
       ".github/workflows/keel.yml": renderWorkflow(settings, env.KEEL_ACTION_REF, env.APP_URL),
       ".keel.toml": renderKeelToml(settings),
       ...(cal ? { [CALIBRATION_PATH]: cal.json } : {}),
-    }, setupPRBody(env.APP_URL, b.alpha, b.autoMerge, cal));
+    }, setupPRBody(env.APP_URL, b.alpha, b.autoMerge, cal, b.models));
     await db.query(`update repos set status = case when status = 'active' then 'active' else 'setup_pr_open' end, alpha = $2, method = 'ltt',
                     auto_merge = $3, models = $4, ci_workflow = $5, setup_pr_number = $6, created_by = coalesce(created_by, $7),
                     calibration_ref = $8 where id = $1`,

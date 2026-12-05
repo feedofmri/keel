@@ -26,7 +26,7 @@ export default function Overview() {
         <>
           <div className="kpis k5">
             <div><div className="k">Runs</div><div className="v">{t.runs}</div><div className="s">last 30 days</div></div>
-            <div><div className="k">Auto-merged</div><div className="v">{t.auto_merged}</div><div className="s">{t.runs ? Math.round(100 * t.auto_merged / t.runs) : 0}% of runs</div></div>
+            <div><div className="k">Auto-merged</div><div className="v">{t.auto_merged}</div><div className="s">{t.labelled} labelled AUTO-MERGE</div></div>
             <div><div className="k">Sent to review</div><div className="v">{t.review}</div><div className="s">with reasons</div></div>
             <div><div className="k">Incorrect merges</div><div className="v">{t.wrong}</div><div className="s">reverted or marked</div></div>
             <div><div className="k">Model cost</div><div className="v">${t.cost.toFixed(2)}</div><div className="s">all repositories</div></div>

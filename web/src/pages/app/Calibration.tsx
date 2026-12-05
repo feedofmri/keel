@@ -14,7 +14,7 @@ export default function Calibration() {
   const shared = useAsync(() => api.sharedCalibration(), []);
   return (
     <>
-      <PageHead title="Calibration" sub="The observed rate of incorrect automatic merges in each repository, compared with its configured risk level." />
+      <PageHead title="Calibration" sub="The observed share of incorrect AUTO-MERGE fixes in each repository, compared with its configured risk level." />
       <div className="grid2">
         <div className="panel-box">
           <h3>Shared calibration · shared-v1</h3>
@@ -25,7 +25,7 @@ export default function Calibration() {
         </div>
         <div className="panel-box">
           <h3>How to read this</h3>
-          <p className="p-small">Incorrect automatic merges divided by all automatic merges should be at or below α. Small samples vary considerably, so assess the rate after several dozen merges.</p>
+          <p className="p-small">Incorrect fixes divided by all merged fixes labelled AUTO-MERGE, whether GitHub or a person merged them, should be at or below α. Small samples vary considerably, so assess the rate after several dozen merges.</p>
         </div>
       </div>
 
@@ -34,17 +34,17 @@ export default function Calibration() {
         <Empty title="No connected repositories yet" actions={<Link className="btn primary" to="/app/repos">Set up a repository</Link>}>The observed error rate is shown once a repository has completed runs.</Empty>
       ) : (
         <div className="table-scroll"><table className="data">
-          <thead><tr><th>Repository</th><th>Policy</th><th className="num">Runs</th><th className="num">Auto-merged</th><th className="num">Wrong</th><th>Observed vs α</th><th>Status</th></tr></thead>
+          <thead><tr><th>Repository</th><th>Policy</th><th className="num">Runs</th><th className="num">Merged AUTO-MERGE</th><th className="num">Wrong</th><th>Observed vs α</th><th>Status</th></tr></thead>
           <tbody>{data.map(r => {
-            const observed = r.auto_merged ? r.wrong / r.auto_merged : 0;
-            const over = observed > r.alpha, few = r.auto_merged < 20;
+            const observed = r.merged ? r.wrong / r.merged : 0;
+            const over = observed > r.alpha, few = r.merged < 20;
             return (
               <tr key={r.repo}>
                 <td><Link to={repoPath(r.repo)}>{r.repo}</Link><div className="muted" style={{ fontSize: 12 }}>{r.calibration_ref}{r.n_calibration ? ` · n = ${r.n_calibration}` : ""}</div></td>
                 <td>α {pct(r.alpha)}</td>
-                <td className="num">{r.runs}</td><td className="num">{r.auto_merged}</td><td className="num">{r.wrong}</td>
+                <td className="num">{r.runs}</td><td className="num">{r.merged}</td><td className="num">{r.wrong}</td>
                 <td style={{ minWidth: 160 }}>{pct(observed, 1)} of {pct(r.alpha)}<div className={`share${over ? " over" : ""}`}><i style={{ width: `${Math.min(100, (observed / r.alpha) * 100)}%` }} /></div></td>
-                <td>{!r.runs ? <span className="muted">no runs yet</span> : !r.auto_merged ? <span className="muted">nothing merged yet</span> : over ? <span style={{ color: "var(--wrong)" }}>{few ? "over, few merges" : "over budget"}</span> : <span className="ok-text">{few ? "within, few merges" : "within budget"}</span>}</td>
+                <td>{!r.runs ? <span className="muted">no runs yet</span> : !r.merged ? <span className="muted">nothing merged yet</span> : over ? <span style={{ color: "var(--wrong)" }}>{few ? "over, few merges" : "over budget"}</span> : <span className="ok-text">{few ? "within, few merges" : "within budget"}</span>}</td>
               </tr>
             );
           })}</tbody>

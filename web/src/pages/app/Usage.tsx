@@ -32,7 +32,7 @@ export default function Usage() {
           </div>
           <div className="grid2" style={{ marginTop: 16 }}>
             <div className="panel-box"><h3>By repository</h3>
-              {data.byRepo.length ? <table className="data" style={{ marginTop: 10 }}><thead><tr><th>Repository</th><th className="num">Runs</th><th className="num">Merged</th><th className="num">Cost</th></tr></thead>
+              {data.byRepo.length ? <table className="data" style={{ marginTop: 10 }}><thead><tr><th>Repository</th><th className="num">Runs</th><th className="num">Auto-merged</th><th className="num">Cost</th></tr></thead>
                 <tbody>{data.byRepo.map(r => <tr key={r.repo}><td>{r.repo}</td><td className="num">{r.runs}</td><td className="num">{r.auto_merged}</td><td className="num">${r.cost.toFixed(2)}</td></tr>)}</tbody></table>
                 : <p className="p-small">No runs in this period.</p>}</div>
             <div className="panel-box"><h3>By model</h3>

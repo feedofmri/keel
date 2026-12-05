@@ -10,9 +10,9 @@ export interface Run {
   id: number; trigger: string; commit_sha: string; finished_at: string | null; n_candidates: number | null;
   selected_score: number | null; threshold: number | null; decision: "AUTO-MERGE" | "NEEDS REVIEW" | null; pr_number: number | null;
   cost_usd: number | string | null; report: { failing_tests?: string[]; reasons?: string[] };
-  merged_at?: string | null; closed_at?: string | null; reverted_at?: string | null; labelled_wrong?: boolean | null;
+  merged_at?: string | null; merged_automatically?: boolean | null; closed_at?: string | null; reverted_at?: string | null; labelled_wrong?: boolean | null;
 }
-export interface RepoPayload { repo: RepoDetail; stats: { runs: number; autoMerged: number; wrong: number; cost: number }; runs: Run[] }
+export interface RepoPayload { repo: RepoDetail; stats: { runs: number; labelled: number; autoMerged: number; merged: number; wrong: number; cost: number }; runs: Run[] }
 export interface Detection { language: string; installCommand: string; ciWorkflow: string | null; workflows: string[]; testCommand: string; notes: string[] }
 export interface SetupSettings { alpha: number; autoMerge: boolean; models: string[]; ciWorkflow: string | null;
   installCommand: string; secrets: Record<string, string> }
@@ -22,7 +22,7 @@ export interface RunRow {
   id: number; repo: string; trigger: string; commit_sha: string; started_at: string | null; finished_at: string | null;
   n_candidates: number | null; selected_score: number | null; threshold: number | null; decision: "AUTO-MERGE" | "NEEDS REVIEW" | null;
   pr_number: number | null; cost_usd: number | string | null; failing_tests: string[] | null;
-  merged_at: string | null; closed_at?: string | null; reverted_at: string | null; labelled_wrong: boolean | null;
+  merged_at: string | null; merged_automatically?: boolean | null; closed_at?: string | null; reverted_at: string | null; labelled_wrong: boolean | null;
 }
 export interface CandidateSummary {
   id: string; model: string; selected: boolean; applied: boolean; score: number; tests_passed: number; tests_total: number;
@@ -35,7 +35,7 @@ export interface RunDetail extends RunRow {
 }
 export interface RunFilter { repo?: string; decision?: "auto" | "review"; outcome?: "wrong" | "merged" | "open"; before?: number }
 export interface Overview {
-  totals: { repos: number; active: number; pending: number; runs: number; auto_merged: number; review: number; wrong: number; cost: number };
+  totals: { repos: number; active: number; pending: number; runs: number; auto_merged: number; labelled: number; review: number; wrong: number; cost: number };
   recent: RunRow[]; queue: RunRow[]; setup: { full_name: string; status: RepoStatus; can_manage: boolean }[];
 }
 export interface Usage {
@@ -45,7 +45,7 @@ export interface Usage {
 }
 export interface CalibrationRow {
   repo: string; status: RepoStatus; alpha: number; calibration_ref: string; runs: number;
-  auto_merged: number; wrong: number; n_calibration: string | null; guarantee: string | null;
+  merged: number; wrong: number; n_calibration: string | null; guarantee: string | null;
 }
 export interface ActivityEvent { id: number; action: string; detail: Record<string, unknown> | null; at: string; actor: string | null; avatar_url: string | null; repo: string | null }
 export interface SavedKey { name: string; hint: string; updatedAt: string }
