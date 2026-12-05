@@ -95,16 +95,21 @@ Repository **Settings → Secrets and variables → Actions → New repository s
 |---|---|
 | `CPANEL_HOST` | your server's hostname (from cPanel's sidebar, e.g. `server123.host.com`) |
 | `CPANEL_USER` | your cPanel username |
-| `CPANEL_SSH_KEY` | **if you have SSH**: a private key whose public key is authorised in cPanel → SSH Access |
+| `CPANEL_SSH_KEY` | a private key (no passphrase) whose public key is authorised on the host |
 | `CPANEL_SSH_PORT` | only if SSH isn't on port 22 |
-| `CPANEL_FTP_PASSWORD` | **if you don't have SSH**: your cPanel/FTP password (FTPS is used) |
 
-Optional **variables**: `CPANEL_APP_DIR` (default `keel-app`), and `CPANEL_FTP_VERIFY_TLS=no` only if
-your host's FTP certificate doesn't match its hostname.
+Optional **variable**: `CPANEL_APP_DIR` (default `keel-app`), the folder that already holds `app.cjs`.
 
-Every push to `main` that touches `platform/` or `web/` builds the app and uploads it, then restarts
-Passenger. You can also run it by hand: Actions → **Deploy to cPanel** → *Run workflow*. The job ends by
-calling `https://keel.boraqs.com/healthz`. Database migrations run automatically when the app starts.
+Every push to `main` that touches `platform/` or `web/` builds the app and uploads it over SSH. You can
+also run it by hand: Actions → **Deploy to cPanel** → *Run workflow*. The job ends by calling
+`https://keel.boraqs.com/healthz` and checking that the new web build is the one served. Database
+migrations run automatically when the app starts.
+
+### keel.boraqs.com on Hostnin Cloud (since December 2026)
+The steps above this section were written for cPanel. On Hostnin: authorise the key under **Website →
+Developer → SSH & SFTP**, use the server IP and port shown there (there is no plain FTP), set
+`CPANEL_APP_DIR` to `websites/keel.boraqs.com/keel.boraqs.com`, and if the deploy reports that the old
+build is still served, press **Restart** under **Website → Node.js**.
 
 ## 6. Data retention and the optional cron
 The app deletes old data by itself each time it starts (Passenger starts it on the first request after
