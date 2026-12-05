@@ -49,7 +49,7 @@ dashboard shows the empirical error against the guaranteed bound as you drag the
 > Keel: Meta's Muse Spark writes fixes, Muse Spark Open double-checks, Muse Spark attacks them with new tests, and a calibrated threshold decides what's safe to auto-merge.
 >
 > Pick 10% risk → ≤10% wrong merges. Guaranteed.
-> 🎥 [video] · 🔗 feedofmri.github.io/keel
+> 🎥 [video] · 🔗 keel.boraqs.com
 > #MetaAIHackathon @AIatMeta
 
 (Attach the 30-second cut: hook → AUTO-MERGE PR → NEEDS REVIEW PR → slider.)

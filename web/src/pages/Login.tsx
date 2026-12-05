@@ -2,8 +2,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { KeelMark } from "../components/Logo";
 import { HalftoneCanvas } from "../components/HalftoneCanvas";
 import { useTitle } from "../hooks/useTitle";
-import { api } from "../lib/api";
-import { BASE, DEMO } from "../lib/env";
+import { BASE } from "../lib/env";
 import { useSession } from "../lib/session";
 import "../styles/login.css";
 
@@ -16,7 +15,7 @@ const GH = "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
 
 export default function Login() {
   useTitle("Sign In to Keel");
-  const { me, loading, refresh } = useSession();
+  const { me, loading } = useSession();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNext(params.get("next"));
@@ -26,7 +25,6 @@ export default function Login() {
   const href = `/auth/github/login?next=${encodeURIComponent(BASE.replace(/\/$/, "") + next)}`;
   // Back returns to the previous page in this tab, or to the home page when sign-in was opened directly.
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));
-  const demoSignIn = async (e: React.MouseEvent) => { e.preventDefault(); api.demoSignIn(); await refresh(); navigate(next, { replace: true }); };
 
   return (
     <div className="page-login">
@@ -41,11 +39,9 @@ export default function Login() {
           <div className="card-login">
           <h1>Sign in to Keel</h1>
           <p className="p-large">Use your GitHub account to connect repositories and configure Keel.</p>
-          <a className="btn primary gh" href={DEMO ? "#" : href} onClick={DEMO ? demoSignIn : undefined}>
+          <a className="btn primary gh" href={href}>
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={GH} /></svg>Continue with GitHub</a>
-          <p className="fine">{DEMO
-            ? "Demo mode: this opens the application with sample data. The production service is available at keel.boraqs.com."
-            : "Keel can access only the repositories you select when installing the GitHub App. Your source code remains on GitHub."}</p>
+          <p className="fine">Keel can access only the repositories you select when installing the GitHub App. Your source code remains on GitHub.</p>
         </div></section>
         <aside className="side inv">
           <HalftoneCanvas className="field" pitch={9} scale={0.8} />

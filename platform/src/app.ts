@@ -86,7 +86,7 @@ export async function buildApp(db: Db, env: Env, opts: { jwks?: any; publicDir?:
   registerInsights(app, db, ensureSynced);
   registerAccount(app, db, env);
 
-  // The web app (web/, React) is a static build; the same build in demo mode is the GitHub Pages preview.
+  // The web app (web/, React) is a static build.
   const pub = opts.publicDir || [join(here, "public"), join(here, "..", "..", "web", "dist")].find(p => existsSync(join(p, "index.html")));
   // Content Security Policy: our own origin, Google Fonts, GitHub avatars, and the inline theme script by hash.
   const inline = pub ? [...readFileSync(join(pub, "index.html"), "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)]

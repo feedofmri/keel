@@ -7,8 +7,7 @@
 <p align="center">
   <a href="https://keel.boraqs.com">keel.boraqs.com</a> ·
   <a href="https://www.youtube.com/watch?v=I77PAVkJDCI"><b>Demo Video</b></a> ·
-  <a href="https://feedofmri.github.io/keel/">Preview (GitHub Pages)</a> ·
-  <a href="https://feedofmri.github.io/keel/results">Results</a> ·
+  <a href="https://keel.boraqs.com/results">Results</a> ·
   <a href="#install-as-a-github-action">Install</a> ·
   <a href="HACKATHON.md">What we built at the hackathon</a>
 </p>
@@ -76,8 +75,7 @@ At [keel.boraqs.com/app](https://keel.boraqs.com/app/), sign in with GitHub, pic
 set a risk level. Keel stores your Meta model keys as encrypted repository secrets and opens one setup
 pull request. After you merge it, every run shows up on the repository's dashboard. The code is in
 [`platform/`](platform/) (Node.js, Fastify, PostgreSQL), and deployment is described in
-[`docs/cpanel-setup.md`](docs/cpanel-setup.md). The web app is React in [`web/`](web/); the GitHub Pages
-copy is the same build in demo mode with sample data.
+[`docs/cpanel-setup.md`](docs/cpanel-setup.md). The web app is React in [`web/`](web/).
 
 ## Quick start (local)
 
@@ -116,7 +114,7 @@ The published results and the shared calibration come from one real run: the 40 
 Muse Spark only. SWE-bench Lite, Muse Spark Open and Muse Glimmer have not been benchmarked.
 
 Both benchmarks also run from the Actions tab (`Benchmark – QuixBugs`, `Benchmark – SWE-bench Lite`).
-Results feed the [results page](https://feedofmri.github.io/keel/results). It compares Keel with
+Results feed the [results page](https://keel.boraqs.com/results). It compares Keel with
 merging whenever tests pass, with model self-confidence ≥ 1−α, and with Keel's own score without
 calibration. It also shows per-model cost and feature ablations.
 

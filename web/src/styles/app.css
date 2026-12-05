@@ -2,8 +2,6 @@
 .app-top .wrap { gap: 16px; }
 .who { display: flex; align-items: center; gap: 10px; margin-left: 12px; font-size: 14px; color: var(--ink-2); }
 .who img { border-radius: 50%; }
-.demo-banner { background: var(--sig-soft); color: var(--ink); text-align: center; font-size: 13px; padding: 8px 16px; border-bottom: 1px solid var(--b1); }
-.demo-banner a { color: var(--sig); }
 main.app { padding: 56px 0 120px; }
 .crumbs { font-size: 13px; color: var(--muted); }
 .crumbs a { text-decoration: none; color: var(--ink-2); }

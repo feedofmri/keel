@@ -64,4 +64,3 @@ results, diff size, gates, top factors). No diffs or model output leave the runn
 | Target | Command | Notes |
 |---|---|---|
 | keel.boraqs.com | `npm run build` in `web/` | Served by the platform server, which returns `index.html` for client-side routes |
-| GitHub Pages preview | `BASE_PATH=/keel/ VITE_DEMO=1 npm run build` | Demo mode with sample data for every page; `404.html` makes deep links work |

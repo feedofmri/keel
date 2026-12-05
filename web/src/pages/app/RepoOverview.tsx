@@ -7,7 +7,6 @@ import { useAsync } from "../../hooks/useAsync";
 import { useRepoName } from "../../hooks/useRepoName";
 import { useTitle } from "../../hooks/useTitle";
 import { api } from "../../lib/api";
-import { DEMO } from "../../lib/env";
 import { repoPath } from "../../lib/format";
 
 export default function RepoOverview() {
@@ -20,7 +19,6 @@ export default function RepoOverview() {
 
   // Shared hosting can't hold WebSockets open, so poll while the tab is visible.
   useEffect(() => {
-    if (DEMO) return;
     const t = setInterval(() => { if (!document.hidden) reload(); }, 10000);
     return () => clearInterval(t);
   }, [reload]);
