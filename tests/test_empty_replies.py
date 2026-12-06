@@ -86,7 +86,45 @@ def test_finish_reason_and_tokens_are_read_and_effort_is_sent(monkeypatch):
 
 def test_empty_patch_reply_says_why(demo_repo):
     logs: list[str] = []
-    pipe = Pipeline([GeneratorSpec(Replies(exhausted()), k=1)], log=logs.append)
+    # the retry is cut off too
+    pipe = Pipeline([GeneratorSpec(Replies(exhausted(), exhausted()), k=1)], log=logs.append)
     cand = pipe.generate(BugTask(task_id="t", repo_path=str(demo_repo)))[0]
     assert cand.error.startswith("empty reply (finish_reason=length")
     assert any("generate: fake-0: empty reply" in m for m in logs)
+
+
+class Sampler:
+    """Hands out prepared batches, remembering how each call was made."""
+    name = "fake"
+
+    def __init__(self, *batches):
+        self.batches = list(batches)
+        self.calls = []
+
+    def complete(self, messages, n=1, **kwargs):
+        self.calls.append({"n": n, **kwargs})
+        return self.batches.pop(0)
+
+
+def test_patch_samples_cut_off_by_the_limit_are_retried_once_with_low_effort(demo_repo):
+    good = Completion(text="no edit here", finish_reason="stop", cost_usd=0.01)
+    gen = Sampler([good, exhausted(0.03), good, exhausted(0.03)],
+                  [Completion(text="still no edit", finish_reason="stop", cost_usd=0.02) for _ in range(2)])
+    logs: list[str] = []
+    cands = Pipeline([GeneratorSpec(gen, k=4)], log=logs.append).generate(
+        BugTask(task_id="t", repo_path=str(demo_repo)))
+    assert len(gen.calls) == 2
+    assert "reasoning_effort" not in gen.calls[0] and "max_tokens" not in gen.calls[0]
+    assert gen.calls[1]["n"] == 2 and gen.calls[1]["reasoning_effort"] == "low"
+    assert gen.calls[1]["max_tokens"] == ATTACK_MAX_TOKENS
+    assert gen.calls[1]["seed"] != gen.calls[0]["seed"]
+    assert "2/4 replies were cut off by the token limit" in "\n".join(logs)
+    # the retried samples replace the empty ones, and the discarded replies stay in the cost
+    assert [c.raw_response for c in cands] == ["no edit here", "still no edit", "no edit here", "still no edit"]
+    assert round(cands[1].cost_usd, 2) == 0.05
+
+
+def test_patch_generation_does_not_retry_when_nothing_was_cut_off(demo_repo):
+    gen = Sampler([Completion(text="x", finish_reason="stop"), Completion(text="", finish_reason="content_filter")])
+    Pipeline([GeneratorSpec(gen, k=2)], log=lambda m: None).generate(BugTask(task_id="t", repo_path=str(demo_repo)))
+    assert len(gen.calls) == 1
