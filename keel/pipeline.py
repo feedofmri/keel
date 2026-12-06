@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import conformal, explain
-from .attack import AttackSuite, build_attack_suite
+from .attack import ATTACK_MAX_TOKENS, RETRY_EFFORT, AttackSuite, build_attack_suite
 from .calibration import Calibration
 from .context import explain_messages, repair_messages, test_files_for, triage_messages
 from .diffutil import diff_stats, normalized_diff
@@ -99,13 +99,32 @@ class Pipeline:
         diff = ws.diff()
         return diff, "" if diff.strip() else "edits produced no change"
 
+    def _complete(self, spec: GeneratorSpec, messages: list, k: int) -> list:
+        """Sample k replies. A reasoning model can spend its whole token limit on hidden reasoning and
+        return nothing (finish_reason=length), so those samples, and only those, get one more try with a
+        larger limit and low reasoning effort, as the attacker does."""
+        comps = spec.generator.complete(messages, n=k, temperature=spec.temperature, seed=self.seed)
+        cut = [i for i, c in enumerate(comps) if not c.error and not c.text.strip() and c.finish_reason == "length"]
+        if not cut:
+            return comps
+        name = spec.generator.name
+        self.log(f"generate: {name}: {len(cut)}/{len(comps)} replies were cut off by the token limit "
+                 f"({comps[cut[0]].describe()}); retrying them with reasoning_effort={RETRY_EFFORT}")
+        again = spec.generator.complete(messages, n=len(cut), temperature=spec.temperature,
+                                        seed=self.seed + len(comps), max_tokens=ATTACK_MAX_TOKENS,
+                                        reasoning_effort=RETRY_EFFORT)
+        for i, new in zip(cut, again):
+            new.cost_usd += comps[i].cost_usd  # the discarded reply was paid for too
+            comps[i] = new
+        return comps
+
     def generate(self, task: BugTask) -> list[Candidate]:
         cands: list[Candidate] = []
         with Workspace(task.repo_path) as ws:
             messages = repair_messages(task, ws.root)
             for spec in self.generators:
                 k = self._budget(task, spec.k)
-                comps = spec.generator.complete(messages, n=k, temperature=spec.temperature, seed=self.seed)
+                comps = self._complete(spec, messages, k)
                 for i, c in enumerate(comps):
                     diff, err = ("", c.error) if c.error else self._materialise(task, ws, c.text)
                     cid = f"{spec.generator.name}-{i}"
